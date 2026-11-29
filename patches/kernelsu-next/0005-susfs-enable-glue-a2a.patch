@@ -244,10 +244,10 @@ index caead9c2..aaeb06b0 100644
  {
      return is_sid_match(cred, cached_init_sid, INIT_CONTEXT);
 diff --git a/kernel/supercall/dispatch.c b/kernel/supercall/dispatch.c
-index 2d550219..60aa98b6 100644
+index 2d550219..ede8db23 100644
 --- a/kernel/supercall/dispatch.c
 +++ b/kernel/supercall/dispatch.c
-@@ -23,6 +23,11 @@
+@@ -23,6 +23,12 @@
  #include "sulog/event.h"
  #include "sulog/fd.h"
  #include "supercall/supercall.h"
@@ -255,11 +255,12 @@ index 2d550219..60aa98b6 100644
 +#include <linux/susfs.h>
 +#include <linux/susfs_def.h>
 +#include "compat/kernel_compat.h"
++#define KERNEL_SU_OPTION 0xDEADBEEF
 +#endif
  
  static int do_grant_root(void __user *arg)
  {
-@@ -1027,4 +1032,299 @@ void ksu_supercall_cleanup_state(void)
+@@ -1027,4 +1033,307 @@ void ksu_supercall_cleanup_state(void)
          kfree(entry);
      }
      up_write(&mount_list_lock);
@@ -279,7 +280,15 @@ index 2d550219..60aa98b6 100644
 +int ksu_susfs_handle_prctl(int option, unsigned long arg2, unsigned long arg3,
 +			   unsigned long arg4, unsigned long arg5)
 +{
-+	uid_t current_uid_val = current_uid().val;
++	uid_t current_uid_val;
++
++	/* Strict magic gate: only act on prctl(KERNEL_SU_OPTION, CMD_SUSFS_*, ...).
++	 * Any other prctl (including a root process whose arg2 happens to collide
++	 * with the CMD_SUSFS_* range) falls straight through unchanged. */
++	if (likely((unsigned int)option != (unsigned int)KERNEL_SU_OPTION))
++		return 0;
++
++	current_uid_val = current_uid().val;
 +
 +#ifdef CONFIG_KSU_SUSFS
 +	if (current_uid_val == 0) {

@@ -28,8 +28,19 @@ bool susfs_is_log_enabled __read_mostly = true;
 #define SUSFS_LOGI(fmt, ...) if (susfs_is_log_enabled) pr_info("susfs:[%u][%d][%s] " fmt, current_uid().val, current->pid, __func__, ##__VA_ARGS__)
 #define SUSFS_LOGE(fmt, ...) if (susfs_is_log_enabled) pr_err("susfs:[%u][%d][%s]" fmt, current_uid().val, current->pid, __func__, ##__VA_ARGS__)
 #else
-#define SUSFS_LOGI(fmt, ...) 
-#define SUSFS_LOGE(fmt, ...) 
+#define SUSFS_LOGI(fmt, ...)
+#define SUSFS_LOGE(fmt, ...)
+#endif
+
+#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
+/* Becomes true once any sus-mount is actually registered (a LH_SUS_MOUNT list
+ * entry is added, or an inode is marked INODE_STATE_SUS_MOUNT). While it stays
+ * false there is nothing to hide, so the SUS_MOUNT hooks in fs/namespace.c
+ * (clone_mnt/copy_mnt_ns) MUST behave exactly like upstream and never rewrite
+ * mnt_id. This keeps CLONE_NEWNS by unprivileged apps (e.g. Chromium's
+ * out-of-process GPU sandbox) bit-identical to a stock kernel when susfs is
+ * compiled-in but idle. */
+bool susfs_is_sus_mount_active __read_mostly = false;
 #endif
 
 /* sus_path */
@@ -175,6 +186,7 @@ static void susfs_update_sus_mount_inode(char *target_pathname) {
 		spin_lock(&inode->i_lock);
 		inode->i_state |= INODE_STATE_SUS_MOUNT;
 		spin_unlock(&inode->i_lock);
+		susfs_is_sus_mount_active = true;
 	}
 	path_put(&p);
 }
@@ -223,6 +235,7 @@ int susfs_add_sus_mount(struct st_susfs_sus_mount* __user user_info) {
 	INIT_LIST_HEAD(&new_list->list);
 	spin_lock(&susfs_spin_lock);
 	list_add_tail(&new_list->list, &LH_SUS_MOUNT);
+	susfs_is_sus_mount_active = true;
 	SUSFS_LOGI("target_pathname: '%s', target_dev: '%lu', is successfully added to LH_SUS_MOUNT\n",
 				new_list->info.target_pathname, new_list->info.target_dev);
 	spin_unlock(&susfs_spin_lock);
@@ -247,6 +260,7 @@ int susfs_auto_add_sus_bind_mount(const char *pathname, struct path *path_target
 		spin_lock(&inode->i_lock);
 		inode->i_state |= INODE_STATE_SUS_MOUNT;
 		spin_unlock(&inode->i_lock);
+		susfs_is_sus_mount_active = true;
 		SUSFS_LOGI("set SUS_MOUNT inode state for source bind mount path '%s'\n", pathname);
 	}
 	return 0;
@@ -291,6 +305,7 @@ set_inode_sus_mount:
 		spin_lock(&inode->i_lock);
 		inode->i_state |= INODE_STATE_SUS_MOUNT;
 		spin_unlock(&inode->i_lock);
+		susfs_is_sus_mount_active = true;
 		SUSFS_LOGI("set SUS_MOUNT inode state for default KSU mount path '%s'\n", pathname);
 	}
 out_path_put:

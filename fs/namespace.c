@@ -38,6 +38,7 @@
 #include "internal.h"
 
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
+extern bool susfs_is_sus_mount_active;
 extern bool susfs_is_current_ksu_domain(void);
 extern bool susfs_is_current_zygote_domain(void);
 
@@ -1437,10 +1438,21 @@ static struct mount *clone_mnt(struct mount *old, struct dentry *root,
 #endif
 
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
-	bool is_current_ksu_domain = susfs_is_current_ksu_domain();
-	bool is_current_zygote_domain = susfs_is_current_zygote_domain();
+	bool is_current_ksu_domain = false;
+	bool is_current_zygote_domain = false;
 
-	/* - It is very important that we need to use CL_COPY_MNT_NS to identify whether 
+	/* No sus-mount registered yet => nothing to hide. Stay bit-identical to
+	 * upstream (normal mnt_id, no rewriting), so unprivileged CLONE_NEWNS such
+	 * as Chromium's out-of-process GPU sandbox is unaffected while susfs is
+	 * idle. The full logic below only runs once a sus-mount is active. */
+	if (likely(!susfs_is_sus_mount_active)) {
+		mnt = alloc_vfsmnt(old->mnt_devname, false, 0);
+		goto bypass_orig_flow;
+	}
+	is_current_ksu_domain = susfs_is_current_ksu_domain();
+	is_current_zygote_domain = susfs_is_current_zygote_domain();
+
+	/* - It is very important that we need to use CL_COPY_MNT_NS to identify whether
 	 *   the clone is a copy_tree() or single mount like called by __do_loopback()
 	 * - if caller process is KSU, consider the following situation:
 	 *     1. it is NOT doing unshare => call alloc_vfsmnt() to assign a new sus mnt_id
@@ -1569,7 +1581,7 @@ bypass_orig_flow:
 
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 	// If caller process is zygote and not doing unshare, so we just reorder the mnt_id
-	if (likely(is_current_zygote_domain) && !(flag & CL_ZYGOTE_COPY_MNT_NS)) {
+	if (susfs_is_sus_mount_active && likely(is_current_zygote_domain) && !(flag & CL_ZYGOTE_COPY_MNT_NS)) {
 		mnt->mnt.susfs_mnt_id_backup = mnt->mnt_id;
 		mnt->mnt_id = current->susfs_last_fake_mnt_id++;
 	}
@@ -3730,7 +3742,10 @@ struct mnt_namespace *copy_mnt_ns(unsigned long flags, struct mnt_namespace *ns,
 	struct mount *new;
 	int copy_flags;
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
-	bool is_zygote_pid = susfs_is_current_zygote_domain();
+	/* Only treat this as a zygote copy (and renumber mnt_ids) once a sus-mount
+	 * is active; otherwise leave the new namespace's mnt_ids untouched, exactly
+	 * like upstream. */
+	bool is_zygote_pid = susfs_is_sus_mount_active && susfs_is_current_zygote_domain();
 	int last_entry_mnt_id = 0;
 #endif
 
