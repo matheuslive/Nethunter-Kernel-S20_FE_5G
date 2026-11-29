@@ -7627,21 +7627,3 @@ CONFIG_KSU=y
 # CONFIG_KSU_DISABLE_POLICY is not set
 # CONFIG_KSU_ALLOWLIST_WORKAROUND is not set
 CONFIG_KSU_MANUAL_HOOK=y
-# SUSFS (susfs4ksu v1.5.5, port A2a). Priority 1 = sus_mount + auto-add bind/ksu
-# default mounts (esconde o bind dex2oat-sobre-/apex do mountinfo sem userspace,
-# mantendo o hook do Vector vivo). Demais features desligadas de proposito ate
-# validadas incrementalmente (TRY_UMOUNT off evita exigir ksu_try_umount).
-CONFIG_KSU_SUSFS=y
-# CONFIG_KSU_SUSFS_HAS_MAGIC_MOUNT is not set
-# CONFIG_KSU_SUSFS_SUS_PATH is not set
-CONFIG_KSU_SUSFS_SUS_MOUNT=y
-CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT=y
-CONFIG_KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT=y
-# CONFIG_KSU_SUSFS_SUS_KSTAT is not set
-# CONFIG_KSU_SUSFS_SUS_OVERLAYFS is not set
-# CONFIG_KSU_SUSFS_TRY_UMOUNT is not set
-# CONFIG_KSU_SUSFS_SPOOF_UNAME is not set
-CONFIG_KSU_SUSFS_ENABLE_LOG=y
-# CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS is not set
-# CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG is not set
-# CONFIG_KSU_SUSFS_OPEN_REDIRECT is not set
