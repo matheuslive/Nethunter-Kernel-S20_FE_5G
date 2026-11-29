@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29
+
+- **19:41 Revertido:** port do susfs v1.5.5 (4 commits, rota A2a) revertido. Causa: neste kernel Samsung non-GKI, task_struct e struct vfsmount não têm slots `ANDROID_KABI_RESERVE`, então os campos `#ifdef CONFIG_KSU_SUSFS` entraram como campos planos → mudam o CRC do `module_layout` (MODVERSIONS) → todo `.ko` externo pré-compilado (nomount.ko do Hide, companion usbip/ath9k) para de carregar (`disagrees about version of symbol module_layout`, `/proc/modules` vazio); o NoMount morto quebra a view de FS e crasha o GPU out-of-process do Chromium. É quebra de ABI compile-time (o gate de runtime não cobria). Soma-se a benefício zero: `sus_mount` escondia 0 (alvos peer-group) e o ganho do superapp veio do KSU umount. Tree pós-revert idêntica a `dd9e9082f`; `module_layout` volta a `0xa9ded328` (= `build/r8q/v4.22/Module.symvers`); KSU segue `=y`/33294. Conhecimento guardado na memória do projeto ([f6049c059](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/f6049c059))
+
 ## 2026-11-27
 
 - **11:58 Alterado:** toolchain fora do repo: clang 10.0.6 e binutils do GCC 4.9 (1,3 GB, 823 arquivos) saem do git (sem reescrever o histórico) para `~/Android/toolchains` (`$TOOLCHAINS`, somente leitura, `SHA256SUMS`), carregado por `tools/toolchain.sh` no `build.sh`, `repro-release.sh`, `build-nomount.sh` e no legado `build_kernel.sh`; o `Makefile` para com erro claro sem o clang. O `repro-release.sh` confere por sha256 o `toolchain/` de checkout antigo. ccache com `CCACHE_BASEDIR=<checkout>` (toolchain absoluto = mesma chave em qualquer worktree; conferido: hit na worktree nova). Worktree nova: 2,7 → 1,4 GB. Build da v4.22 conferido contra a gravada: 0 CRCs e só carimbos de data/build-id diferentes ([1fa74c7](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/1fa74c7c5), [docs/build.md](docs/build.md))
