@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-11-30
+- **17:20 Implementado:** resumo de métricas no fim de todo build (`build.sh`, `repro-release.sh`, também quando falha): tempo, `-j`, MemAvailable, hit/miss do ccache só do build (`CCACHE_STATSLOG`), diretórios com mais misses e tamanho do cache; histórico em `build/r8q/build-metrics.tsv`; regra no `CLAUDE.md`. ccache conferido: `kernel/` num objdir novo na profundidade de `out/` = 100% de hit (277/277, 35 s); um nível mais fundo = 16% (a chave guarda o caminho relativo) ([afbe56b](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/afbe56b4d))
+
 ## 2026-11-29
 - **20:12 Chrome do S20 voltou:** susfs revertido (quebrava module_layout/ABI, derrubava nomount.ko e todo .ko externo no non-GKI); o crash do GPU do Chrome era o NoMount preso em Safe Mode (flag sticky) sem aplicar o driver Adreno — fix: `rm /data/adb/nomount/disable` + reboot. Kernel no device = v4.22 pré-susfs (main == dd9e9082f).
 
