@@ -109,6 +109,10 @@ fi
 # KernelSU-Next (v4.13+): patches locais no submodulo; no-op em arvore sem KSU
 [ ! -e "$KDIR/tools/ksu-patches.sh" ] || "$KDIR/tools/ksu-patches.sh" "$KDIR"
 
+# Resumo de tempo/-j/ccache no fim, tambem se falhar (tools/build-metrics.sh)
+. "$(dirname "$(readlink -f "$0")")/build-metrics.sh"
+case $REAL_CC in ccache\ *) M_CC=1 ;; *) M_CC=0 ;; esac
+metrics_start "repro-release.sh $VER" "$OUT" "$DIST/build-metrics.tsv" "$M_CC"
 make "${MAKE_ARGS[@]}" wirus_defconfig
 nice make -j"$JOBS" "${MAKE_ARGS[@]}"
 

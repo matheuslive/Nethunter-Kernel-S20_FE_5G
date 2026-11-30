@@ -65,3 +65,14 @@ checkout, os caminhos de dentro dele viram relativos ao objdir e os do toolchain
 absolutos: o mesmo objeto tem a mesma chave em qualquer checkout ou worktree. (Com o
 `base_dir` global, `~/Android`, os `-isystem`/`--gcc-toolchain` do toolchain virariam
 `../../toolchains` no checkout principal e `../../../toolchains` numa worktree.)
+
+Conferido em 2026-11-30: `kernel/` compilado num objdir novo em `<checkout>/ccvout`
+= 277/277 hits (direct), 35 s; o mesmo em `tmp/ccv-out` (um nível mais fundo) =
+16% de hit. As chaves guardam o caminho relativo do objdir ao fonte (`-I../include`
+contra `-I../../include`): objdir fora da profundidade de `out/` recompila tudo.
+`out/` e `.wt/<x>/out` têm a mesma profundidade.
+
+Todo build imprime no fim um resumo (`tools/build-metrics.sh`): tempo, `-j`,
+MemAvailable, hit/miss do ccache só daquele build (`CCACHE_STATSLOG` em
+`<objdir>/ccache-stats.log`), diretórios com mais misses e tamanho do cache.
+Cópia em `<objdir>/build-metrics.txt` e histórico em `build/r8q/build-metrics.tsv`.

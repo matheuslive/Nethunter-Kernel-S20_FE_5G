@@ -141,8 +141,12 @@ if grep -q 'path = KernelSU-Next' "$KDIR/.gitmodules" 2>/dev/null &&
 fi
 "$DIR/tools/ksu-patches.sh" "$KDIR"
 
-# Compila o kernel
-mkdir -p "$OUT"
+# Compila o kernel. Resumo de tempo/-j/ccache no fim (tambem se falhar):
+# tools/build-metrics.sh, historico em build/<variant>/build-metrics.tsv.
+. "$DIR/tools/build-metrics.sh"
+case $REAL_CC in ccache\ *) M_CC=1 ;; *) M_CC=0 ;; esac
+metrics_start "build.sh $MOD_VERSION${COMPANION_ONLY:+ (companion-only)}" "$OUT" \
+	"$DIST/build-metrics.tsv" "$M_CC"
 make "${MAKE_ARGS[@]}" "$DEFCONFIG_NAME"
 make -j"$JOBS" "${MAKE_ARGS[@]}"
 
