@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-01
+- **16:25 Corrigido:** `tools/flash-booted.sh` deixa de sobrescrever o backup do boot no mesmo dia. O nome era `boot-<versão>-<data>.img` e, como a `VERSION` não muda entre reflashes de teste, dois flashes no mesmo dia gravavam o mesmo arquivo e o 2º apagava o backup do boot original (perdeu-se o pré-susfs, reconstruído pelo git). Agora o nome leva o md5 curto da partição (`boot-<versão>-<data>-<md5[:8]>.img`) e a cópia é pulada se o arquivo já existir — keya pelo conteúdo, então o mesmo boot não duplica e boots diferentes nunca se sobrescrevem (TODO #10) ([c6bbfecdf](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/c6bbfecdf))
 - **11:17 Corrigido:** eliminados os 3 warnings de parsing do Kconfig no build (sem mudar o `.config`, imagem inalterada): def. upstream morta de `LEDS_KTD2692` e linha obj duplicada removidas em `drivers/leds` (fica o bloco Samsung, depends `LEDS_CLASS`); CRLF->LF em `drivers/perf_mgr/Kconfig`; `default` do choice `sec_log_buf` movido para o nivel do choice em `drivers/samsung/debug/Kconfig`. Restam so benignos: `secgetspf` ausente no host e CRC 0 de `gsi_write_channel_scratch` (bug do genksyms com `union __packed`, simbolo sem nenhum `.ko` consumidor) ([0eac25eb0](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/0eac25eb0))
 
 ## 2026-11-30
