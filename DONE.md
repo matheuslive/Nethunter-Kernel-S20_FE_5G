@@ -1,5 +1,8 @@
 # DONE
 
+### `2026-12-01` flash-booted.sh: backup do mesmo dia não sobrescreve mais o anterior
+O backup era `build/r8q/boot-<versão>-<data>.img` e, como a `VERSION` não muda entre reflashes de teste, dois flashes no mesmo dia gravavam o mesmo nome (perdeu-se o backup pré-susfs, reconstruído pelo git). Fix: acrescentar o md5 curto da partição ao nome (`boot-<versão>-<data>-<md5[:8]>.img`) e pular a cópia se o arquivo já existir (mesma partição = bytes idênticos). Keyar pelo conteúdo, não pela hora, evita duplicar o mesmo boot e nunca sobrescreve boots diferentes. `bash -n` OK.
+
 ### `2026-11-16` Validar a v4.20: zram writeback com backing no SD ext4 (antigo #25)
 Validado pelo Mod às 23:31.
 - `zram1` ligado com writeback de 2048 MB em `/data/adb/sd/.memvirt/zram-wb.img` (`loop44`).

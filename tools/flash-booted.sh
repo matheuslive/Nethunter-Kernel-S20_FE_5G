@@ -2,7 +2,8 @@
 # Grava o kernel de um zip AnyKernel no S20 com o Android LIGADO (sem recovery),
 # pelo magiskboot (binario avulso no aparelho; ver MB abaixo), sobre a imagem de
 # boot atual:
-#   - backup do boot atual (fica no aparelho e em build/r8q/boot-<atual>-<data>.img);
+#   - backup do boot atual (fica no aparelho e em build/r8q/boot-<atual>-<data>-<md5>.img;
+#     o md5 curto da particao no nome evita que dois flashes do mesmo dia se sobrescrevam);
 #   - split do zImage (Image.gz-dtb) do zip, hexpatch skip_initramfs -> want_initramfs
 #     (faz o kernel usar o ramdisk da particao boot, stock ou Magisk; validado na
 #     v4.15 com ramdisk stock);
@@ -67,8 +68,14 @@ EOF
 # versao pelo kernel que ESTA na particao (pode diferir do que esta rodando)
 # (lida antes do cp s/kernel u/kernel; depois dele o u/kernel ja e o novo)
 CUR=$(ssh "$HOST" "cat $WD/cur.ver" | sed 's/.*_//')
-scp -q "$HOST:$WD/boot-cur.img" "$DIR/build/r8q/boot-${CUR:-atual}-$STAMP.img"
-echo ">> backup: build/r8q/boot-${CUR:-atual}-$STAMP.img"
+MD5=$(ssh "$HOST" "cat $WD/boot-cur.md5")
+BK=build/r8q/boot-${CUR:-atual}-$STAMP-${MD5:0:8}.img
+if [ -e "$DIR/$BK" ]; then
+	echo ">> backup ja existe (mesma particao): $BK"
+else
+	scp -q "$HOST:$WD/boot-cur.img" "$DIR/$BK"
+	echo ">> backup: $BK"
+fi
 
 [ "$WRITE" = --write ] || { echo ">> preparado, nada gravado (use --write)"; exit 0; }
 
