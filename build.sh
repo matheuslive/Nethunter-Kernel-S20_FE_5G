@@ -40,7 +40,7 @@ DEFCONFIG_NAME=wirus_defconfig
 CHIPSET_NAME=kona
 VARIANT=r8q
 ARCH=arm64
-VERSION=NetHunter_matheuslive_${VARIANT}_v4.22
+VERSION=NetHunter_matheuslive_${VARIANT}_v4.23
 # -j pelo MemAvailable medido na hora (tools/jobs.sh, o mesmo do
 # tools/repro-release.sh); JOBS do ambiente vence.
 . "$DIR/tools/jobs.sh"
@@ -58,8 +58,8 @@ DTS_DIR=$OUT/arch/$ARCH/boot/dts
 # Versao dos modulos Magisk (versionCode tem que ser inteiro). O sufixo .N
 # marca companion novo sobre o MESMO kernel (vmlinux inalterado): v4.11.1
 # acrescenta os .ko de USB/IP, compilados contra a Image da v4.11 ja gravada.
-MOD_VERSION=v4.22
-MOD_VERSIONCODE=4220
+MOD_VERSION=v4.23
+MOD_VERSIONCODE=4230
 
 # Toolchain fora do repo, em $TOOLCHAINS (tools/toolchain.sh, docs/build.md).
 # O GCC 4.9 entra so como binutils (as, ld, ar...) via CROSS_COMPILE; quem

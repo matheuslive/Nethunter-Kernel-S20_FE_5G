@@ -109,6 +109,53 @@ static inline int skip_magisk_entry(const char *devname)
 	return 0;
 }
 
+#ifdef CONFIG_PROC_MAGISK_HIDE_MOUNT
+static const char * const hidden_mount_substr[] = {
+	"zygisk", "magisk", "/data/adb/modules",
+	"KSU", "ksu", "nomount", "netmount", NULL
+};
+
+/*
+ * Esconde montagens de root/modulos (zygisk_vector dex2oat, magisk, ksu, nomount...) de
+ * /proc/<pid>/{mounts,mountinfo,mountstats} quando o leitor e um app (uid >= 10000).
+ * Como o filtro e na renderizacao do seq_file, pega ate leituras por syscall crua.
+ * Checa o root path do mount (onde o bind dex2oat do zygisk_vector vaza "zygisk") e o
+ * devname. Retorna SEQ_SKIP p/ descartar a linha inteira. root/system/shell veem tudo.
+ */
+static int skip_hidden_mount(struct vfsmount *mnt, const char *devname)
+{
+	char *buf, *path;
+	const char * const *ss;
+	int ret = 0;
+
+	if (__kuid_val(current_uid()) < 10000)
+		return 0;
+
+	if (devname)
+		for (ss = hidden_mount_substr; *ss; ss++)
+			if (strstr(devname, *ss))
+				return SEQ_SKIP;
+
+	buf = (char *)__get_free_page(GFP_KERNEL);
+	if (!buf)
+		return 0;
+	path = dentry_path_raw(mnt->mnt_root, buf, PAGE_SIZE);
+	if (!IS_ERR(path))
+		for (ss = hidden_mount_substr; *ss; ss++)
+			if (strstr(path, *ss)) {
+				ret = SEQ_SKIP;
+				break;
+			}
+	free_page((unsigned long)buf);
+	return ret;
+}
+#else
+static inline int skip_hidden_mount(struct vfsmount *mnt, const char *devname)
+{
+	return 0;
+}
+#endif
+
 static int show_vfsmnt(struct seq_file *m, struct vfsmount *mnt)
 {
 	struct proc_mounts *p = m->private;
@@ -116,6 +163,10 @@ static int show_vfsmnt(struct seq_file *m, struct vfsmount *mnt)
 	struct path mnt_path = { .dentry = mnt->mnt_root, .mnt = mnt };
 	struct super_block *sb = mnt_path.dentry->d_sb;
 	int err;
+
+	err = skip_hidden_mount(mnt, r->mnt_devname);
+	if (err)
+		return err;
 
 	if (sb->s_op->show_devname) {
 		err = sb->s_op->show_devname(m, mnt_path.dentry);
@@ -155,6 +206,10 @@ static int show_mountinfo(struct seq_file *m, struct vfsmount *mnt)
 	struct super_block *sb = mnt->mnt_sb;
 	struct path mnt_path = { .dentry = mnt->mnt_root, .mnt = mnt };
 	int err;
+
+	err = skip_hidden_mount(mnt, r->mnt_devname);
+	if (err)
+		return err;
 
 	seq_printf(m, "%i %i %u:%u ", r->mnt_id, r->mnt_parent->mnt_id,
 		   MAJOR(sb->s_dev), MINOR(sb->s_dev));
@@ -222,6 +277,10 @@ static int show_vfsstat(struct seq_file *m, struct vfsmount *mnt)
 	struct path mnt_path = { .dentry = mnt->mnt_root, .mnt = mnt };
 	struct super_block *sb = mnt_path.dentry->d_sb;
 	int err;
+
+	err = skip_hidden_mount(mnt, r->mnt_devname);
+	if (err)
+		return err;
 
 	/* device */
 	if (sb->s_op->show_devname) {
