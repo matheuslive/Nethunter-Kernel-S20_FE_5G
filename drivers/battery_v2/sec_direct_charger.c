@@ -154,11 +154,49 @@ static int sec_direct_chg_check_charging_source(struct sec_direct_charger_info *
 
 	psy_do_property("battery", get,
 				POWER_SUPPLY_EXT_PROP_CURRENT_EVENT, value);
-	if (((charger->bat_temp <= charger->pdata->dchg_temp_low_threshold) || (charger->bat_temp >= charger->pdata->dchg_temp_high_threshold)) ||
-		(value.intval & SEC_BAT_CURRENT_EVENT_SWELLING_MODE || value.intval & SEC_BAT_CURRENT_EVENT_HV_DISABLE ||
+	/*
+	 * NetHunter (objetivo A): no calor, manter o direct charging com a corrente
+	 * limitada em vez de cair para o buck, que esquenta ~5 C mais a regiao do
+	 * carregador (finding 2026-12-18-pps-limitado-vs-buck). O limite termico do DC
+	 * (sec_bat_check_direct_chg_temp, por dchg_high_batt_temp) ja reduz a entrada
+	 * para ~1 A sem trocar de fonte; SIOP (siop_level<100), chg_limit, lrp e mix
+	 * tambem so limitam a corrente. Por isso NAO forcamos mais o buck por
+	 * temperatura ALTA de bateria (dchg_temp_high) nem por HIGH_TEMP_SWELLING.
+	 *
+	 * Continuam forcando o buck (protecoes de verdade e casos nao-termicos):
+	 *  - temperatura BAIXA (<= dchg_temp_low): charging a frio em corrente alta e
+	 *    perigoso (plating);
+	 *  - LOW_TEMP swelling (LOW_TEMP_MODE): idem;
+	 *  - HV_DISABLE, DC_ERR (sem ta_alert), SIOP_LIMIT (override de userspace via
+	 *    sysfs), SEND_UVDM e o test_mode_source.
+	 * O OVERHEAT absoluto (sec_bat_thermal_check -> health, PARA a carga toda) e o
+	 * float de swelling (4150 mV, repassado ao PCA9468 no handler de VOLTAGE_MAX)
+	 * seguem valendo.
+	 */
+	if ((charger->bat_temp <= charger->pdata->dchg_temp_low_threshold) ||
+		(value.intval & SEC_BAT_CURRENT_EVENT_LOW_TEMP_MODE || value.intval & SEC_BAT_CURRENT_EVENT_HV_DISABLE ||
 		((value.intval & SEC_BAT_CURRENT_EVENT_DC_ERR) && charger->ta_alert_mode == OCP_NONE) ||
 		value.intval & SEC_BAT_CURRENT_EVENT_SIOP_LIMIT || value.intval & SEC_BAT_CURRENT_EVENT_SEND_UVDM) || charger->test_mode_source == SEC_DIRECT_CHG_CHARGING_SOURCE_SWITCHING)
 		return SEC_DIRECT_CHG_CHARGING_SOURCE_SWITCHING;
+
+	/*
+	 * NetHunter (objetivo B-a): com a bateria quase vazia (Vbat ~3.1-3.3 V), o
+	 * preset de 8 V do PCA9468 estoura o VIN OV tracking e o DC falha 3x com o buck
+	 * desligado, podendo desligar o aparelho (finding 2026-12-18-dc-err-desliga-1pct).
+	 * Mantendo o buck ligado abaixo de 3.5 V evitamos que o mux desligue o buck no
+	 * attach; so voltamos ao DC acima de 3.6 V (histerese), por onde o preset ja tem
+	 * margem de sobra. VOLTAGE_NOW da bateria vem em uV.
+	 */
+	psy_do_property("battery", get,
+				POWER_SUPPLY_PROP_VOLTAGE_NOW, value);
+	if (value.intval <= SEC_DIRECT_CHG_DC_VBAT_MIN_GATE_UV)
+		charger->dc_low_vbat = true;
+	else if (value.intval >= SEC_DIRECT_CHG_DC_VBAT_RECOV_GATE_UV)
+		charger->dc_low_vbat = false;
+	if (charger->dc_low_vbat) {
+		pr_info("%s: Vbat low (%duV) -> switching charger\n", __func__, value.intval);
+		return SEC_DIRECT_CHG_CHARGING_SOURCE_SWITCHING;
+	}
 
 	psy_do_property("battery", get,
 		POWER_SUPPLY_PROP_ONLINE, value);
@@ -521,6 +559,27 @@ static int sec_direct_chg_set_property(struct power_supply *psy,
 		charger->float_voltage = val->intval;
 		psy_do_property(charger->pdata->main_charger_name, set,
 			psp, value);
+		/*
+		 * NetHunter (objetivo A): com o direct charging mantido no calor
+		 * (HIGH_TEMP_SWELLING), o float do PCA9468 precisa respeitar o float de
+		 * swelling. O sec_battery baixa este VOLTAGE_MAX para swelling_drop_float
+		 * (4150 mV) na recarga de swelling (e o step charging nao reenvia float
+		 * enquanto o swelling estiver ativo). Repassamos esse valor ao DC via
+		 * DIRECT_VOLTAGE_MAX SO enquanto o swelling estiver ativo; fora disso o
+		 * step charging controla o float do DC e nao mexemos aqui.
+		 */
+		{
+			union power_supply_propval ev = {0,};
+
+			psy_do_property("battery", get,
+				POWER_SUPPLY_EXT_PROP_CURRENT_EVENT, ev);
+			if (ev.intval & SEC_BAT_CURRENT_EVENT_SWELLING_MODE) {
+				pr_info("%s: swelling active, cap DC vfloat to %dmV\n",
+					__func__, val->intval);
+				psy_do_property(charger->pdata->direct_charger_name, set,
+					POWER_SUPPLY_EXT_PROP_DIRECT_VOLTAGE_MAX, value);
+			}
+		}
 		break;
 	case POWER_SUPPLY_PROP_MAX ... POWER_SUPPLY_EXT_PROP_MAX:
 		switch (ext_psp) {

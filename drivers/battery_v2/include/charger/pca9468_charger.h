@@ -291,7 +291,12 @@ static int adc_gain[16] = { 0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, 
 
 /* Battery Threshold */
 #if defined(CONFIG_BATTERY_SAMSUNG)
-#define PCA9468_DC_VBAT_MIN		3100000	// 3100000uV
+/*
+ * NetHunter (objetivo B-c): era 3100000 (3.1 V). O preset de 8 V so tem margem
+ * de sobra sobre o VIN OV tracking (2.6*VOUT) acima de ~3.3 V; 3.4 V da folga
+ * antes de habilitar o DC. O gate do mux (B-a, 3.5/3.7 V) fica acima deste piso.
+ */
+#define PCA9468_DC_VBAT_MIN		3400000	// 3400000uV
 #else
 #define PCA9468_DC_VBAT_MIN		3500000	// 3500000uV
 #endif

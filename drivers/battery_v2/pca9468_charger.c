@@ -3674,6 +3674,26 @@ static int pca9468_check_vbatmin(struct pca9468_charger *pca9468)
 
 	if (val.intval == 0) {
 		/* already disabled switching charger */
+		/*
+		 * NetHunter (objetivo B-b): o buck ja esta desligado. Se a Vbat estiver
+		 * abaixo do minimo, NAO fazer o preset de 8 V: ele estoura o VIN OV
+		 * tracking (2.6*VOUT) e cai em DC_ERR 3x, com o buck off, podendo
+		 * desligar o aparelho (finding 2026-12-18-dc-err-desliga-1pct). Pede o
+		 * buck de volta e reagenda a checagem. O gate de Vbat do mux (B-a)
+		 * normalmente evita chegar aqui mantendo o buck ligado abaixo de 3.6 V;
+		 * isto e a rede de seguranca. (vbat em uV; <0 = erro de ADC, ignora.)
+		 */
+		if (vbat > 0 && vbat < PCA9468_DC_VBAT_MIN) {
+			pr_err("%s: Vbat(%duV) < DC_VBAT_MIN(%duV), skip preset, re-enable buck\n",
+				__func__, vbat, PCA9468_DC_VBAT_MIN);
+			pca9468_set_switching_charger(pca9468, true);
+			mutex_lock(&pca9468->lock);
+			pca9468->timer_id = TIMER_VBATMIN_CHECK;
+			pca9468->timer_period = PCA9468_VBATMIN_CHECK_T;
+			mutex_unlock(&pca9468->lock);
+			schedule_delayed_work(&pca9468->timer_work, msecs_to_jiffies(pca9468->timer_period));
+			goto error;
+		}
 		/* Clear retry counter */
 		pca9468->retry_cnt = 0;
 		/* Preset TA voltage and PCA9468 parameters */

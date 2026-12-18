@@ -25,6 +25,16 @@
 #define SEC_DIRECT_CHG_MIN_VBAT			3100
 #define SEC_DIRECT_CHG_MAX_VBAT			4200
 
+/*
+ * NetHunter (objetivo B-a): gate de Vbat baixa para o direct charging.
+ * A bateria reporta VOLTAGE_NOW em uV (sec_battery.c: voltage_now * 1000),
+ * por isso estes limiares estao em uV. Abaixo de MIN cai para o buck; so volta
+ * ao DC acima de RECOV (histerese), ja com margem de sobra para o preset de 8 V
+ * do PCA9468 nao estourar o VIN OV tracking (2.6*VOUT).
+ */
+#define SEC_DIRECT_CHG_DC_VBAT_MIN_GATE_UV	3500000	/* 3.50 V */
+#define SEC_DIRECT_CHG_DC_VBAT_RECOV_GATE_UV	3600000	/* 3.60 V */
+
 typedef enum _sec_direct_chg_src {
 	SEC_DIRECT_CHG_CHARGING_SOURCE_SWITCHING = 0,
 	SEC_DIRECT_CHG_CHARGING_SOURCE_DIRECT,
@@ -95,6 +105,7 @@ struct sec_direct_charger_info {
 	int dc_input_current;
 	int dc_charging_current;
 	int test_mode_source;
+	bool dc_low_vbat;	/* NetHunter (B-a): histerese do gate de Vbat baixa */
 };
 
 void sec_direct_chg_init(struct sec_battery_info *battery, struct device *dev);
