@@ -3680,7 +3680,7 @@ static int pca9468_check_vbatmin(struct pca9468_charger *pca9468)
 		 * tracking (2.6*VOUT) e cai em DC_ERR 3x, com o buck off, podendo
 		 * desligar o aparelho (finding 2026-12-18-dc-err-desliga-1pct). Pede o
 		 * buck de volta e reagenda a checagem. O gate de Vbat do mux (B-a)
-		 * normalmente evita chegar aqui mantendo o buck ligado abaixo de 3.6 V;
+		 * normalmente evita chegar aqui mantendo o buck ligado abaixo de 3.5 V;
 		 * isto e a rede de seguranca. (vbat em uV; <0 = erro de ADC, ignora.)
 		 */
 		if (vbat > 0 && vbat < PCA9468_DC_VBAT_MIN) {

@@ -30,10 +30,17 @@
  * A bateria reporta VOLTAGE_NOW em uV (sec_battery.c: voltage_now * 1000),
  * por isso estes limiares estao em uV. Abaixo de MIN cai para o buck; so volta
  * ao DC acima de RECOV (histerese), ja com margem de sobra para o preset de 8 V
- * do PCA9468 nao estourar o VIN OV tracking (2.6*VOUT).
+ * do PCA9468 nao estourar o VIN OV tracking (2.6*VOUT): a 3.5 V o limite e
+ * 2.6*3.5 = 9.1 V, 1.1 V acima do preset.
+ *
+ * A banda de 50 mV (3.45 -> 3.50 V) evita oscilacao: o check_charging_source
+ * roda a cada polling e a Vbat sob carga flutua dezenas de mV; com histerese
+ * zero a fonte ficaria alternando buck<->DC a cada ciclo (e cada ida a DIRECT
+ * re-dispara o preset). RECOV fica acima de PCA9468_DC_VBAT_MIN (3.4 V), que e
+ * o piso do proprio driver.
  */
-#define SEC_DIRECT_CHG_DC_VBAT_MIN_GATE_UV	3500000	/* 3.50 V */
-#define SEC_DIRECT_CHG_DC_VBAT_RECOV_GATE_UV	3600000	/* 3.60 V */
+#define SEC_DIRECT_CHG_DC_VBAT_MIN_GATE_UV	3450000	/* 3.45 V */
+#define SEC_DIRECT_CHG_DC_VBAT_RECOV_GATE_UV	3500000	/* 3.50 V */
 
 typedef enum _sec_direct_chg_src {
 	SEC_DIRECT_CHG_CHARGING_SOURCE_SWITCHING = 0,

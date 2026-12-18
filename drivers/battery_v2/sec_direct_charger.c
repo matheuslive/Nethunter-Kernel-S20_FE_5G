@@ -183,9 +183,9 @@ static int sec_direct_chg_check_charging_source(struct sec_direct_charger_info *
 	 * NetHunter (objetivo B-a): com a bateria quase vazia (Vbat ~3.1-3.3 V), o
 	 * preset de 8 V do PCA9468 estoura o VIN OV tracking e o DC falha 3x com o buck
 	 * desligado, podendo desligar o aparelho (finding 2026-12-18-dc-err-desliga-1pct).
-	 * Mantendo o buck ligado abaixo de 3.5 V evitamos que o mux desligue o buck no
-	 * attach; so voltamos ao DC acima de 3.6 V (histerese), por onde o preset ja tem
-	 * margem de sobra. VOLTAGE_NOW da bateria vem em uV.
+	 * Mantendo o buck ligado abaixo de 3.45 V evitamos que o mux desligue o buck no
+	 * attach; so voltamos ao DC acima de 3.5 V (histerese de 50 mV), por onde o
+	 * preset ja tem margem de sobra. VOLTAGE_NOW da bateria vem em uV.
 	 */
 	psy_do_property("battery", get,
 				POWER_SUPPLY_PROP_VOLTAGE_NOW, value);
