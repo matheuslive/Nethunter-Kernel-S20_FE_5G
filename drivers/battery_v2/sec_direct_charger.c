@@ -258,7 +258,26 @@ static int sec_direct_chg_set_charging_source(struct sec_direct_charger_info *ch
 			charger->ta_alert_mode =  value.intval;
 		}
 
-		if ((is_pd_apdo_wire_type(charger->cable_type) &&
+		/*
+		 * NetHunter (5V-only / HV_DISABLE com PPS): quando o usuario pede
+		 * "5 V only" (afc_disable=1 -> SEC_BAT_CURRENT_EVENT_HV_DISABLE), o
+		 * make_pd_list e o fpdo_pos ignoram o HV_DISABLE e seguem apontando o
+		 * PDO fixo de 9 V, entao o ramo abaixo re-pedia select_pdo(fpdo_pos>1)
+		 * ~2 ms depois de o muic selecionar o PDO 1 (5 V) e o VBUS voltava a
+		 * 9 V (finding 2026-12-27-5v-only-nao-segura-pps). Com HV_DISABLE
+		 * ligado forcamos o PDO 1 (5 V fixo, obrigatorio em todo TA PD) e NAO
+		 * re-pedimos o fpdo_pos; ao limpar o HV_DISABLE o caminho normal volta
+		 * ao 9 V/PPS. So no cabo PD/APDO; nao mexe no wc_tx/PowerShare.
+		 */
+		psy_do_property("battery", get,
+					POWER_SUPPLY_EXT_PROP_CURRENT_EVENT, value);
+
+		if (is_pd_apdo_wire_type(charger->cable_type) &&
+			(value.intval & SEC_BAT_CURRENT_EVENT_HV_DISABLE) &&
+			charger->batt_status != POWER_SUPPLY_STATUS_DISCHARGING) {
+			if ((charger->wc_tx_enable && charger->now_isApdo) || !charger->wc_tx_enable)
+				select_pdo(1);
+		} else if ((is_pd_apdo_wire_type(charger->cable_type) &&
 			(charger->now_isApdo ||
 			(charger->dc_err && (charger->ta_alert_mode == OCP_NONE)) ||
 			(!charger->hv_pdo && (charger->fpdo_pos > 1)))) &&
