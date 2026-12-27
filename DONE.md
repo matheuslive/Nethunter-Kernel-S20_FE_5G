@@ -189,3 +189,6 @@ No boot da v4.21: `/data/adb/ksu/.allowlist` com 33.720 bytes, gravado em 2026-1
 
 ### `2026-11-27` Gravar e validar a v4.22 (`vcell_now`)
 Gravada e bootada com o companion v4.22; `vcell_now` fresco (varia entre leituras, contra o `voltage_now` em cache) e 0 linha de kmsg por leitura em `vcell_now`/`charge_type`/`dc_adc`. O `charge_type` em carga lenta não foi exercitado (o print é pr_debug no fonte).
+
+### `2026-12-27` Confirmar o hit do ccache numa 1ª build de worktree (antigo #9)
+Confirmado na build v4.27 da filha `pps-manual`, numa worktree nova (`.wt/Nethunter-Kernel-S20_FE_5G--pps-manual`): 92,0 % de hit (2580 hits, 225 misses; -j9; 3m05s), e a 1ª tentativa alcançou um erro de compilação em 1m56s — não os ~30 min de uma build fria. Os misses foram quase todos de `drivers/` por mudança no `sec_charging_common.h` (incluído em quase tudo), não cache frio. Confirma o cache-sharing worktree↔principal numa worktree nova (métricas reportadas pela filha; worktree já limpa no merge).
