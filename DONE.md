@@ -1,5 +1,8 @@
 # DONE
 
+### `2026-12-27` v4.28: nó RO `batt_fg_power` (potência do MAX77705) para a tela Charger test
+Pedido do app Mod (via a mãe do Mod), implementado por filha (branch `fg-power-sysfs`) e integrado pela mãe. Nó RO `/sys/class/power_supply/battery/batt_fg_power` = uma linha `isys_mA isysavg_mA vsys_mV iin_mA vbyp_mV`, leitura fresca do fuel gauge numa seção sob o `i2c_lock`, sem kmsg, `EIO` em falha; ponte `max77705_fg_get_power()` (`include/sec_fg_power.h`) no estilo do `vcell_now`. Doc com a tabela de fonte por modo em `docs/battery-sysfs.md`. Gravado (v4.28, `flash-booted.sh`, companion junto) e reiniciado no S20: **validado** — bate exato com o `[FG power]` do kmsg; achado on-device: sem cabo `iin`/`vbyp` ficam residuais (não ~0), doc corrigida. Commits `0477aaec7` (feature), `305c5be8a` (changelog), `ba5160c47` (doc). Pendente on-device: direct charging e PowerShare (TODO `#22`).
+
 ### `2026-12-27` Validar no aparelho a v4.27 (5V-only com PPS + PPS manual) (antigo #21)
 v4.27 gravada (`flash-booted.sh --write`, companion v4.27 junto) e validada no S20 em 2026-12-27, com carregador PPS 25 W plugado. Os dois pedidos do app Mod (tela Charger test) passam.
 - **5V-only** (`fb1f29ca7`): `echo 1 > afc_disable` → PPS cai a 5 V (`vbyp_voltage` ~4,7 V), `direct_charging_status` 1→0 em ~5 s, estável; `echo 0` → volta a 9 V/PPS. OK.
