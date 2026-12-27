@@ -280,6 +280,95 @@ echo 0 > /sys/class/power_supply/battery/batt_pps_manual
   por `POWER_SUPPLY_EXT_PROP_DIRECT_PPS_MANUAL` (valor empacotado,
   `SEC_PPS_MANUAL_PACK`); a lógica de PD fica toda no `sec_direct_charger.c`.
 
+### Potência do fuel gauge: `batt_fg_power` (kernel v4.28+)
+
+Só leitura (`0444`, sem `store`). Uma linha, campos sempre nesta ordem, separados
+por espaço (contrato com o app Mod; não muda sem combinar com ele):
+
+```
+isys_mA isysavg_mA vsys_mV iin_mA vbyp_mV
+```
+
+```sh
+cat /sys/class/power_supply/battery/batt_fg_power
+420 461 4280 665 9162   (formato; números do "[FG power]" do kmsg)
+```
+
+| Campo | Registrador do MAX77705 | Escala (a mesma do driver) | O que é |
+|---|---|---|---|
+| `isys_mA` | `ISYS` (0x43) | `raw × 312,5 µA`, truncado a mA | corrente instantânea do nó SYS (o consumo do sistema, fora a carga da bateria) |
+| `isysavg_mA` | `AvgISYS` (0x4B) | idem | a mesma, média do chip |
+| `vsys_mV` | `VSYS` (0xB1) | 0,15625 mV/LSB (conta em 2 partes do `max77705_fg_read_vsys()`) | tensão do nó SYS |
+| `iin_mA` | `IIN` (0xD0) | `raw × 0,125 mA`, truncado a mA | corrente de entrada no CHGIN do MAX77705 (o caminho do buck) |
+| `vbyp_mV` | `VBYP` (0xB3) | 0,427246 mV/LSB (conta em 2 partes do `max77705_fg_read_vbyp()`) | tensão do nó BYP (atrás do FET de entrada do CHGIN) |
+
+Os cinco são registradores **sem sinal** no driver: nenhum campo fica negativo
+e o sentido do fluxo não sai daqui (ver PowerShare abaixo). O `ISYS` só leva a
+compensação de `fuelgauge,fg_resistor` quando ela é diferente de 2; no r8q o
+dts dá `<0x2>` (5 mΩ), então os valores são o registrador cru escalado, como
+no `[FG power]`.
+
+Garantias:
+
+- **Fresca a cada leitura**: lê os 5 registradores na hora, não o cache da
+  última linha do kmsg nem nada que o monitor do `sec_battery` guardou. Uma
+  transação i2c de 2 bytes por registrador, as 5 numa seção só sob o
+  `i2c_lock` do MFD (o monitor e o charger não intercalam no meio; os campos
+  são de um intervalo de menos de 1 ms, não de um instante atômico do chip).
+- **Nada no kmsg**, nem em falha: não passa pelo `max77705_bulk_read()` (que
+  imprime a cada retry), tentativa única por registrador. Não mexe no
+  `info.pr_cnt` (o contador de print que os `max77705_fg_read_*()` usam) nem em
+  estado nenhum do fuel gauge.
+- **Erro**: falha de i2c em qualquer dos 5 → o `read()` falha com `EIO`; sem
+  fuel gauge MAX77705 (impossível no r8q) → `ENODEV`. Não há valor sentinela
+  na linha nem linha parcial.
+- Ponte: `max77705_fg_get_power()` (`drivers/battery_v2/include/sec_fg_power.h`,
+  stub com `-ENODEV` se o driver não é built-in), chamada pelo `show` do
+  `sec_battery`; mesmo ponteiro do fuel gauge publicado no probe que o
+  `vcell_now` usa.
+
+**Sem cache, de propósito**, como `vcell_now` e `dc_adc`: são 5 transações de 2
+bytes (menos de 1 ms de barramento a 400 kHz), e o `i2c_lock` fica preso só esse
+tempo. A ~1 Hz enquanto a tela está aberta isso é ruído perto do que o próprio
+monitor do `sec_battery` faz a cada ciclo (`[FG power]`, `get_battery_info`, os
+`batt_current_ua_*`), que lê esses mesmos registradores com retry. Ler mais
+rápido que o ciclo de conversão do chip (não documentado no fonte) só repete
+o valor.
+
+#### Qual fonte vale em cada modo
+
+O consumo do sistema (`isys`/`vsys`) é sempre do MAX77705, em qualquer modo: o
+SYS é alimentado pelo buck ou pela bateria via BATFET dele. A **entrada** é que
+muda de chip. Do fonte (`sec_direct_charger.c`, `sec_battery_sysfs.c`,
+`max77705_charger.c`):
+
+| Modo | Como identificar | Entrada (V × I) | `iin`/`vbyp` do `batt_fg_power` |
+|---|---|---|---|
+| Sem cabo | `status` = Discharging, sem cabo | não há | sem fonte no CHGIN: esperado ~0 (o driver não cacheia; é o ADC do chip, a conferir no aparelho). `isys`/`vsys` seguem válidos (o sistema drena da bateria) |
+| Buck: HV fixo 9 V, 5 V, AFC, PPS manual (v4.27) | `dc_adc` com `active=0` | **`vbyp × iin` do `batt_fg_power`** | **são a entrada real**: o PCA9468 está off e toda a corrente passa pelo CHGIN do MAX77705 |
+| Direct charging (25 W, PCA9468 2:1) | `dc_adc` com `active=1` (ou `direct_charging_chg_status`) | **`vin × iin` do `dc_adc`** | **não são a entrada**: o `sec_direct_chg_set_charging_source()` põe o MAX77705 em `SEC_BAT_CHG_MODE_BUCK_OFF` ao ir para DIRECT; a energia entra pelo PCA9468 direto na bateria e o `iin` do fuel gauge fica perto de 0. O `vbyp` pode seguir mostrando o VBUS do PPS (a conferir) |
+| PowerShare / OTG (`wc_tx`, UNO) | `wc_tx` = 1 / cabo OTG | não há entrada; energia **sai** | em PowerShare o MAX77705 vira boost reverso (UNO) e o `vbyp` é a saída dele, ajustada por `VBYPSET` (`max77705_set_uno_vout()`); o `iin` não tem sinal e o fonte não diz se ele mede a corrente saindo (a conferir no aparelho). Corrente da bateria: `current_now` (negativa, mA) |
+
+Duas armadilhas:
+
+- **`direct_charging_status` não diz o modo**: ele lê `now_isApdo` (o PDO em
+  vigor é um APDO), não o charge pump. Em PPS manual dá 1 com o PCA9468 off.
+  O charge pump ligado se vê pelo `dc_adc active=1`.
+- **O próprio `batt_current_ua_now` da Samsung erra o PPS manual**: ele escolhe
+  a fonte pelo tipo de cabo (`is_pd_apdo_wire_type` → lê o PCA9468; senão o
+  `VBYP`/`IIN` do fuel gauge), e em PPS manual o cabo é APDO com o PCA9468
+  off. A regra certa é a da tabela: `dc_adc active`.
+
+Balanço para a tela (mV × mA = µW; o `current_now` do `battery` é em mA,
+em µA é o `batt_current_ua_now`):
+
+```
+P_entrada = vbyp × iin            (buck)   |  vin × iin do dc_adc  (DC)
+P_sistema = vsys × isys
+P_bateria = vcell × I_bat          (vcell_now ÷ 1000, current_now; > 0 carregando)
+perda     = P_entrada − P_sistema − P_bateria
+```
+
 ### Leitura sem kmsg (v4.21)
 
 Ler estes nós não imprime mais nada no kmsg (os erros de verdade, como falha
@@ -304,6 +393,9 @@ de i2c, continuam saindo), conferido no fonte da v4.21: `charging_type`,
 Na v4.22: `charge_type` com o `slow_charging` ligado imprimia
 `slow-charging mode` a cada leitura; virou `pr_debug` (o valor não muda). O
 `vcell_now`, novo, nasce mudo.
+
+Na v4.28: o `batt_fg_power`, novo, nasce mudo (leitura própria, sem o
+`max77705_bulk_read()` e sem os `pr_info` dos `max77705_fg_read_*()`).
 
 A medição por nó é a do `kmsg-node-cost.sh` (`~/Android/S20FE_re/scripts/`).
 

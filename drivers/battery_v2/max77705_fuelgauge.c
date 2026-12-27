@@ -18,6 +18,7 @@
 #include <linux/seq_file.h>
 #include "include/fuelgauge/max77705_fuelgauge.h"
 #include "include/sec_vcell_now.h"
+#include "include/sec_fg_power.h"
 
 static enum power_supply_property max77705_fuelgauge_props[] = {
 	POWER_SUPPLY_PROP_ONLINE,
@@ -210,6 +211,99 @@ int max77705_fg_get_vcell_uv(int *uv)
 
 	raw = (data[1] << 8) | data[0];
 	*uv = raw * 625 / 8;
+	return 0;
+}
+
+/* Leitor do /sys/class/power_supply/battery/batt_fg_power (v4.28). */
+
+/* Leitura de 2 bytes sem retry e sem kmsg; o chamador segura o i2c_lock. */
+static int max77705_fg_power_rd(struct i2c_client *i2c, u8 reg, u16 *w)
+{
+	u8 data[2];
+
+	if (i2c_smbus_read_i2c_block_data(i2c, reg, 2, data) != 2)
+		return -EIO;
+	*w = (data[1] << 8) | data[0];
+	return 0;
+}
+
+/* A conta em duas partes do max77705_fg_read_vsys()/_vbyp() (12 bits baixos
+ * + nibble alto deslocado), para o valor bater com o "[FG power]".
+ */
+static int max77705_fg_power_split(u16 w, u32 mul, u32 div)
+{
+	u32 v = (w & 0xFFF) * mul / div;
+
+	v += ((((w & 0xF000) >> 4) * mul / div) << 4);
+	return v;
+}
+
+/* Corrente com sinal do CURRENT/AVG_CURRENT em mA (max77705_fg_read_current) */
+static int max77705_fg_power_cur_ma(struct max77705_fuelgauge_data *fuelgauge,
+	u16 w)
+{
+	u32 temp = w;
+	int ma;
+
+	if (temp & (0x1 << 15))
+		temp = (~temp & 0xFFFF) + 1;
+	ma = temp * 15625 * fuelgauge->fg_resistor / 100000;
+	return (w & (0x1 << 15)) ? -ma : ma;
+}
+
+/* Mesmos registradores e escalas do max77705_fg_read_isys/_isys_avg/_vsys/
+ * _iin/_vbyp() (o "[FG power]"), mas tudo numa secao so sob o i2c_lock do
+ * MFD, tentativa unica por registrador e sem kmsg. Nao toca em info.pr_cnt
+ * nem em nada do fuel gauge. A compensacao do ISYS para fg_resistor != 2 e a
+ * do driver (no r8q o dts da 2, ela nao entra), mas com o CURRENT/AVG_CURRENT
+ * cru: sem o ajuste de vcell < 3500 do max77705_fg_read_avg_current().
+ */
+int max77705_fg_get_power(struct sec_fg_power *out)
+{
+	struct max77705_fuelgauge_data *fuelgauge = READ_ONCE(max77705_vcell_now_fg);
+	struct max77705_dev *max77705;
+	struct i2c_client *i2c;
+	u16 isys, isys_avg, vsys, iin, vbyp, cur = 0, avg = 0;
+	int comp_on, ret;
+
+	*out = (struct sec_fg_power){ 0 };
+	if (!fuelgauge)
+		return -ENODEV;
+
+	i2c = fuelgauge->i2c;
+	comp_on = fuelgauge->fg_resistor != 2;
+	max77705 = i2c_get_clientdata(i2c);
+	mutex_lock(&max77705->i2c_lock);
+	ret = max77705_fg_power_rd(i2c, ISYS_REG, &isys);
+	if (!ret)
+		ret = max77705_fg_power_rd(i2c, AVGISYS_REG, &isys_avg);
+	if (!ret)
+		ret = max77705_fg_power_rd(i2c, VSYS_REG, &vsys);
+	if (!ret)
+		ret = max77705_fg_power_rd(i2c, IIN_REG, &iin);
+	if (!ret)
+		ret = max77705_fg_power_rd(i2c, VBYP_REG, &vbyp);
+	if (!ret && comp_on)
+		ret = max77705_fg_power_rd(i2c, CURRENT_REG, &cur);
+	if (!ret && comp_on)
+		ret = max77705_fg_power_rd(i2c, AVG_CURRENT_REG, &avg);
+	mutex_unlock(&max77705->i2c_lock);
+	if (ret)
+		return ret;
+
+	out->isys = (u32)isys * 3125 / 10 / 1000;
+	out->isys_avg = (u32)isys_avg * 3125 / 10 / 1000;
+	if (comp_on) {
+		int k = (int)((fuelgauge->fg_resistor - 2) * 10 / fuelgauge->fg_resistor);
+
+		if (out->isys)
+			out->isys -= k * max77705_fg_power_cur_ma(fuelgauge, cur) / 10;
+		if (out->isys_avg)
+			out->isys_avg -= k * max77705_fg_power_cur_ma(fuelgauge, avg) / 10;
+	}
+	out->vsys = max77705_fg_power_split(vsys, 15625, 100000);
+	out->iin = (u32)iin * 125 / 1000;
+	out->vbyp = max77705_fg_power_split(vbyp, 427246, 1000000);
 	return 0;
 }
 #endif /* IS_BUILTIN(CONFIG_FUELGAUGE_MAX77705) */

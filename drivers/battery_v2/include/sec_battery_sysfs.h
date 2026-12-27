@@ -316,6 +316,8 @@ enum {
 #endif
 	/* VCELL fresco do MAX77705 em uV (v4.22), sec_vcell_now.h */
 	VCELL_NOW,
+	/* ISYS/ISYSAVG/VSYS/IIN/VBYP frescos do MAX77705 (v4.28), sec_fg_power.h */
+	BATT_FG_POWER,
 #if defined(CONFIG_DIRECT_CHARGING) && defined(CONFIG_PDIC_PD30)
 	/* PPS manual pelo buck e lista de PDOs (v4.27) */
 	BATT_PPS_MANUAL,

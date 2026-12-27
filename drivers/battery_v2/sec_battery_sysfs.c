@@ -14,6 +14,7 @@
 #include "include/sec_charging_common.h"
 #include "include/sec_dc_adc.h"
 #include "include/sec_vcell_now.h"
+#include "include/sec_fg_power.h"
 
 #include <linux/sec_param.h>
 #include <linux/sec_debug.h>
@@ -285,6 +286,7 @@ static struct device_attribute sec_battery_attrs[] = {
 	SEC_BATTERY_ATTR_RO(dc_adc),
 #endif
 	SEC_BATTERY_ATTR_RO(vcell_now),
+	SEC_BATTERY_ATTR_RO(batt_fg_power),
 #if defined(CONFIG_DIRECT_CHARGING) && defined(CONFIG_PDIC_PD30)
 	SEC_BATTERY_ATTR(batt_pps_manual),
 	SEC_BATTERY_ATTR_RO(batt_pd_list),
@@ -2079,6 +2081,23 @@ ssize_t sec_bat_show_attrs(struct device *dev,
 				i = ret;
 			else
 				i += scnprintf(buf + i, PAGE_SIZE - i, "%d\n", uv);
+		}
+		break;
+	case BATT_FG_POWER:
+		/* Uma linha: "isys_mA isysavg_mA vsys_mV iin_mA vbyp_mV" + "\n"
+		 * (contrato com o app Mod, docs/battery-sysfs.md). Leitura
+		 * fresca do MAX77705, sem kmsg; falha de i2c = -EIO.
+		 */
+		{
+			struct sec_fg_power p;
+
+			ret = max77705_fg_get_power(&p);
+			if (ret < 0)
+				i = ret;
+			else
+				i += scnprintf(buf + i, PAGE_SIZE - i,
+					"%d %d %d %d %d\n", p.isys, p.isys_avg,
+					p.vsys, p.iin, p.vbyp);
 		}
 		break;
 #if defined(CONFIG_DIRECT_CHARGING) && defined(CONFIG_PDIC_PD30)
