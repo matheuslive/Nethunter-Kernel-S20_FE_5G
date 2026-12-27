@@ -337,16 +337,16 @@ o valor.
 
 #### Qual fonte vale em cada modo
 
-O consumo do sistema (`isys`/`vsys`) é sempre do MAX77705, em qualquer modo: o
-SYS é alimentado pelo buck ou pela bateria via BATFET dele. A **entrada** é que
-muda de chip. Do fonte (`sec_direct_charger.c`, `sec_battery_sysfs.c`,
+O consumo do sistema (`isys`/`vsys`) é do MAX77705 no buck e sem cabo, mas **não
+em direct charging**: ali o `ISYS` lê 0 e o consumo só sai por estimativa (ver
+"Consumo do sistema em direct charging"). A **entrada** também muda de chip. Do fonte (`sec_direct_charger.c`, `sec_battery_sysfs.c`,
 `max77705_charger.c`):
 
 | Modo | Como identificar | Entrada (V × I) | `iin`/`vbyp` do `batt_fg_power` |
 |---|---|---|---|
 | Sem cabo | `status` = Discharging, sem cabo | não há | **`iin`/`vbyp` ficam RESIDUAIS, não ~0** (medido no aparelho, v4.28, 2026-12-27: o registrador do chip segura o último valor — visto `iin=298 mA`/`vbyp=9266 mV`, o 9 V do PPS anterior; o próprio `[FG power]` do kmsg mostra o mesmo). O app **deve descartá-los sem cabo** (gate por `online`/`status`). `isys`/`vsys` seguem válidos (o sistema drena da bateria) |
 | Buck: HV fixo 9 V, 5 V, AFC, PPS manual (v4.27) | `dc_adc` com `active=0` | **`vbyp × iin` do `batt_fg_power`** | **são a entrada real**: o PCA9468 está off e toda a corrente passa pelo CHGIN do MAX77705 |
-| Direct charging (25 W, PCA9468 2:1) | `dc_adc` com `active=1` (ou `direct_charging_chg_status`) | **`vin × iin` do `dc_adc`** | **não são a entrada**: o `sec_direct_chg_set_charging_source()` põe o MAX77705 em `SEC_BAT_CHG_MODE_BUCK_OFF` ao ir para DIRECT; a energia entra pelo PCA9468 direto na bateria e o `iin` do fuel gauge fica perto de 0. O `vbyp` pode seguir mostrando o VBUS do PPS (a conferir) |
+| Direct charging (25 W, PCA9468 2:1) | `dc_adc` com `active=1` (ou `direct_charging_chg_status`) | **`vin × iin` do `dc_adc`** | **não são a entrada**: o `sec_direct_chg_set_charging_source()` põe o MAX77705 em `SEC_BAT_CHG_MODE_BUCK_OFF` ao ir para DIRECT; a energia entra pelo PCA9468 direto na bateria. Medido no aparelho (v4.28, 2026-12-27): **`iin`/`vbyp` ficam RESIDUAIS** (298 mA/9266 mV, os mesmos de sem cabo, com o `dc_adc` em ~8640 mV/~1000 mA) e **`isys` lê 0** (`isysavg` decai até 0). Nenhuma corrente do `batt_fg_power` vale neste modo |
 | PowerShare / OTG (`wc_tx`, UNO) | `wc_tx` = 1 / cabo OTG | não há entrada; energia **sai** | em PowerShare o MAX77705 vira boost reverso (UNO) e o `vbyp` é a saída dele, ajustada por `VBYPSET` (`max77705_set_uno_vout()`); o `iin` não tem sinal e o fonte não diz se ele mede a corrente saindo (a conferir no aparelho). Corrente da bateria: `current_now` (negativa, mA) |
 
 Duas armadilhas:
@@ -368,6 +368,29 @@ P_sistema = vsys × isys
 P_bateria = vcell × I_bat          (vcell_now ÷ 1000, current_now; > 0 carregando)
 perda     = P_entrada − P_sistema − P_bateria
 ```
+
+`P_sistema = vsys × isys` não vale em direct charging.
+
+#### Consumo do sistema em direct charging
+
+Não há registrador que o meça: o `ISYS` lê 0 e o canal IOUT do PCA9468 está
+desligado (`ichg` fixo em 39). O driver **estima** por balanço, no
+`get_system_current()` do `pca9468_charger.c` (sai no kmsg como
+`get_system_current: isys=NmA`, a cada ~10 s):
+
+```
+isys_mA ≈ 2 × (iin − 11,52) − current_now     (iin do dc_adc; dc_adc active=1)
+P_sistema ≈ vout × isys                       (vout do dc_adc)
+```
+
+O 11,52 mA é o `iin_fsw_cfg[3]` (`switching-frequency = <0x3>` no dts r8q). O 2×
+é o charge pump 2:1 ideal: as perdas dele entram como se fossem consumo do sistema.
+
+É a diferença de dois números grandes lidos em instantes diferentes, então é
+ruidosa: no S20, o kmsg deu 118–890 mA em 8 linhas, e 8 pares seguidos de
+`dc_adc`/`current_now` deram 126–264 mA, fora um de 826 na transição. Usar só com
+média (≥ 10 s), descartar negativo e rotular como estimativa. Com ela, a `perda`
+do balanço deixa de ser independente: não calcular em direct charging.
 
 ### Leitura sem kmsg (v4.21)
 
