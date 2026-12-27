@@ -1,5 +1,17 @@
 # DONE
 
+### `2026-12-27` Validar a v4.19 (kmsg, quinta onda) com toque e com suspend (antigo #20)
+Medido na v4.28, que mantém a quinta onda: no `dmesg` de ~38 min de uptime, 70 suspends (`Disabling non-boot CPUs`) e 0 linhas de hotplug de CPU (`shutdown`/`is up`/`killed`/`no longer affine`). Touch: 0 `ttype(` e 0 `IB is null` no kmsg, com transições N/P registradas no `/proc/tsp_msg` (5 no buffer), ou seja, elas ocorreram e ficaram só no `sec_tsp_log`. Uso de toque leve, não uma rajada como a da v4.18.
+
+### `2026-12-27` zram: compressor lz4/zstd e swappiness (antigo #11)
+Lado do kernel na v4.17 (`09e7978ba`); a escolha ficou no app Mod. Conferido no S20 em 2026-12-27: `zram0` em `zstd`, `swappiness` 160.
+
+### `2026-12-27` Obsoleto: baixar o polling do app `com.matheus.charger` (antigo #3)
+O app foi aposentado e desinstalado (substituído pelo Mod, ver o DONE do `~/Android/mod`); `pm path` não o encontra no S20. O polling do Mod já trata os nós caros só sob demanda.
+
+### `2026-12-27` Duplicado: validar o `rear_torch_ua` (antigo #18)
+O teste é do `~/Android/S20FE_re` e segue aberto no TODO de lá ("LED traseiro: testar o `rear_torch_ua` no aparelho"), com roteiro mais completo. **Não foi validado ainda**; saiu daqui só para não ficar em dois lugares.
+
 ### `2026-12-27` Descartado: perseguir o 2º detector de root do Caixa SuperApp (antigo #24)
 Decisão do usuário: não seguir. A v4.23 fechou o vetor de mountinfo do CashShield, mas o `br.gov.caixa.superapp` ainda bloqueava por um 2º detector que não é vetor de arquivo (candidatos: assinatura do KernelSU ou atestação server-side do Topaz). Memória `mountinfo-hide-superapp`.
 
