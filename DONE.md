@@ -1,5 +1,8 @@
 # DONE
 
+### `2026-12-27` Descartado: perseguir o 2º detector de root do Caixa SuperApp (antigo #24)
+Decisão do usuário: não seguir. A v4.23 fechou o vetor de mountinfo do CashShield, mas o `br.gov.caixa.superapp` ainda bloqueava por um 2º detector que não é vetor de arquivo (candidatos: assinatura do KernelSU ou atestação server-side do Topaz). Memória `mountinfo-hide-superapp`.
+
 ### `2026-12-27` v4.28: nó RO `batt_fg_power` (potência do MAX77705) para a tela Charger test
 Pedido do app Mod (via a mãe do Mod), implementado por filha (branch `fg-power-sysfs`) e integrado pela mãe. Nó RO `/sys/class/power_supply/battery/batt_fg_power` = uma linha `isys_mA isysavg_mA vsys_mV iin_mA vbyp_mV`, leitura fresca do fuel gauge numa seção sob o `i2c_lock`, sem kmsg, `EIO` em falha; ponte `max77705_fg_get_power()` (`include/sec_fg_power.h`) no estilo do `vcell_now`. Doc com a tabela de fonte por modo em `docs/battery-sysfs.md`. Gravado (v4.28, `flash-booted.sh`, companion junto) e reiniciado no S20: **validado** — bate exato com o `[FG power]` do kmsg; achado on-device: sem cabo `iin`/`vbyp` ficam residuais (não ~0), doc corrigida. Commits `0477aaec7` (feature), `305c5be8a` (changelog), `ba5160c47` (doc). Pendente on-device: direct charging e PowerShare (TODO `#22`).
 
