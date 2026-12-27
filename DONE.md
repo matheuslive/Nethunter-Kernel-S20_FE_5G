@@ -1,5 +1,12 @@
 # DONE
 
+### `2026-12-27` Validar no aparelho a v4.27 (5V-only com PPS + PPS manual) (antigo #21)
+v4.27 gravada (`flash-booted.sh --write`, companion v4.27 junto) e validada no S20 em 2026-12-27, com carregador PPS 25 W plugado. Os dois pedidos do app Mod (tela Charger test) passam.
+- **5V-only** (`fb1f29ca7`): `echo 1 > afc_disable` → PPS cai a 5 V (`vbyp_voltage` ~4,7 V), `direct_charging_status` 1→0 em ~5 s, estável; `echo 0` → volta a 9 V/PPS. OK.
+- **PPS manual** (`4fba5480d`): prova direta de carga pelo buck — com `batt_pps_manual` ligado, `dc_adc` `active=0` + `direct_charging_chg_status=NO_CHARGING` (PCA9468 off), `current_now` ~2,3 A. A tensão acompanha os setpoints e segura ≥ 1 min; o range 3,3–11 V inteiro funciona subindo em degraus (um salto grande de uma vez, ex. 7→11 V, dá EIO em `sec_pd_select_pps` — não é bug nem limite; o app sobe gradual e relê o nó em erro).
+- Correção de expectativa do roteiro: `direct_charging_status` lê `pd_list.now_isApdo` (=1 em PPS manual, porque PPS é APDO), **não** o charge pump — a expectativa de `=0` estava errada. `vbyp_voltage` congela (stale) fora do direct charging. Memória `dc-status-e-pps-manual-v4.27`.
+- Resultado repassado à mãe do app Mod. O keepalive software vs. firmware do MAX77705 não ficou isolado neste teste (`pps-keepalive-pca9468-so-le-adc` segue a confirmar).
+
 ### `2026-12-01` flash-booted.sh: backup do mesmo dia não sobrescreve mais o anterior
 O backup era `build/r8q/boot-<versão>-<data>.img` e, como a `VERSION` não muda entre reflashes de teste, dois flashes no mesmo dia gravavam o mesmo nome (perdeu-se o backup pré-susfs, reconstruído pelo git). Fix: acrescentar o md5 curto da partição ao nome (`boot-<versão>-<data>-<md5[:8]>.img`) e pular a cópia se o arquivo já existir (mesma partição = bytes idênticos). Keyar pelo conteúdo, não pela hora, evita duplicar o mesmo boot e nunca sobrescreve boots diferentes. `bash -n` OK.
 
