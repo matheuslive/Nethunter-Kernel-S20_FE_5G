@@ -285,6 +285,10 @@ static struct device_attribute sec_battery_attrs[] = {
 	SEC_BATTERY_ATTR_RO(dc_adc),
 #endif
 	SEC_BATTERY_ATTR_RO(vcell_now),
+#if defined(CONFIG_DIRECT_CHARGING) && defined(CONFIG_PDIC_PD30)
+	SEC_BATTERY_ATTR(batt_pps_manual),
+	SEC_BATTERY_ATTR_RO(batt_pd_list),
+#endif
 };
 
 void update_external_temp_table(struct sec_battery_info *battery, int temp[])
@@ -2077,6 +2081,42 @@ ssize_t sec_bat_show_attrs(struct device *dev,
 				i += scnprintf(buf + i, PAGE_SIZE - i, "%d\n", uv);
 		}
 		break;
+#if defined(CONFIG_DIRECT_CHARGING) && defined(CONFIG_PDIC_PD30)
+	case BATT_PPS_MANUAL:
+		/* "0" ou "pdo_pos mV mA" em vigor (docs/battery-sysfs.md) */
+		value.intval = 0;
+		psy_do_property(battery->pdata->charger_name, get,
+			POWER_SUPPLY_EXT_PROP_DIRECT_PPS_MANUAL, value);
+		if (value.intval)
+			i += scnprintf(buf + i, PAGE_SIZE - i, "%d %d %d\n",
+				SEC_PPS_MANUAL_POS(value.intval),
+				SEC_PPS_MANUAL_MV(value.intval),
+				SEC_PPS_MANUAL_MA(value.intval));
+		else
+			i += scnprintf(buf + i, PAGE_SIZE - i, "0\n");
+		break;
+	case BATT_PD_LIST:
+		/* Uma linha por PDO do make_pd_list (contrato com o app Mod,
+		 * docs/battery-sysfs.md): "idx pdo_pos FIXED|APDO minmV maxmV
+		 * maxmA sel", sel = 1 no PDO em vigor. FIXED tem min = max.
+		 * Sem cabo PD: vazio. Sem kmsg.
+		 */
+		if (is_pd_wire_type(battery->cable_type)) {
+			unsigned int n = battery->pd_list.num_fpdo + battery->pd_list.num_apdo;
+			unsigned int k;
+
+			for (k = 0; k < n && k < MAX_PDO_NUM; k++) {
+				struct sec_bat_pdic_info *pi = &battery->pd_list.pd_info[k];
+
+				i += scnprintf(buf + i, PAGE_SIZE - i, "%u %u %s %u %u %u %d\n",
+					k, pi->pdo_index, pi->apdo ? "APDO" : "FIXED",
+					pi->apdo ? pi->min_voltage : pi->max_voltage,
+					pi->max_voltage, pi->max_current,
+					pi->pdo_index == battery->pdic_info.sink_status.current_pdo_num);
+			}
+		}
+		break;
+#endif
 	default:
 		i = -EINVAL;
 		break;
@@ -4114,6 +4154,58 @@ ssize_t sec_bat_store_attrs(
 			DC_STEP_ATTR_VAL_IOUT + (offset - DC_STEP_CHG_VAL_IOUT)), buf);
 		if (!ret)
 			ret = count;
+		break;
+#endif
+#if defined(CONFIG_DIRECT_CHARGING) && defined(CONFIG_PDIC_PD30)
+	case BATT_PPS_MANUAL:
+		/* "mV mA" liga o PPS manual pelo buck (nunca pelo charge pump), no
+		 * APDO do pd_list que contem a tensao; "0" desliga e volta ao
+		 * normal. Passo de 20 mV/50 mA (unidades do PPS), mV <= 11000,
+		 * mA <= maxCur do APDO. -EINVAL valor invalido, -ENODEV sem cabo
+		 * PDIC_APDO, -EBUSY com 5V-only (HV_DISABLE), PowerShare ou
+		 * protecao termica. A logica de PD fica no sec_direct_charger.
+		 */
+		{
+			int mv = 0, ma = 0, n, pos = 0;
+			unsigned int k, end;
+
+			n = sscanf(buf, "%10d %10d", &mv, &ma);
+			if (n < 1)
+				return -EINVAL;
+			if (mv == 0) {
+				value.intval = 0;
+			} else {
+				if (n != 2 || mv < 0 || mv > 11000 || mv % 20 ||
+					ma <= 0 || ma % 50 || ma > 6350)
+					return -EINVAL;
+				if (!is_pd_apdo_wire_type(battery->cable_type))
+					return -ENODEV;
+				if ((battery->current_event & SEC_BAT_CURRENT_EVENT_HV_DISABLE) ||
+					battery->wc_tx_enable)
+					return -EBUSY;
+				end = battery->pd_list.num_fpdo + battery->pd_list.num_apdo;
+				for (k = battery->pd_list.num_fpdo; k < end && k < MAX_PDO_NUM; k++) {
+					struct sec_bat_pdic_info *pi = &battery->pd_list.pd_info[k];
+
+					if (pi->apdo && mv >= pi->min_voltage &&
+						mv <= pi->max_voltage && ma <= pi->max_current) {
+						pos = pi->pdo_index;
+						break;
+					}
+				}
+				if (!pos)
+					return -EINVAL;
+				value.intval = SEC_PPS_MANUAL_PACK(pos, mv, ma);
+			}
+			dev_info(battery->dev, "%s: BATT_PPS_MANUAL(%d %d -> pdo %d)\n",
+				__func__, mv, ma, pos);
+			ret = psy_do_property(battery->pdata->charger_name, set,
+				POWER_SUPPLY_EXT_PROP_DIRECT_PPS_MANUAL, value);
+			if (ret >= 0)
+				ret = count;
+		}
+		break;
+	case BATT_PD_LIST:
 		break;
 #endif
 	default:

@@ -105,6 +105,211 @@ static bool sec_direct_chg_set_switching_charge(
 	return true;
 }
 
+/*
+ * NetHunter (v4.27): PPS manual pelo buck (batt_pps_manual, app Mod "Charger
+ * test"). O usuario fixa uma tensao/corrente de um APDO; o mux fica no
+ * SWITCHING (MAX77705) e NUNCA no charge pump: com o PPS fixado a mao e o
+ * PCA9468 (2:1) ligado, a corrente na bateria ficaria sem controle. O MAX77705
+ * nao repete o request sozinho, entao um delayed_work re-pede o PPS a cada
+ * 10 s (a fonte faz hard reset se o sink nao repetir em 15 s) e re-afirma o
+ * input current. Cai sozinho no detach, fora do PDIC_APDO, com HV_DISABLE
+ * (5V-only, que tem precedencia), wc_tx/PowerShare ou health de protecao.
+ * Todo caminho de saida passa por sec_direct_chg_pps_manual_stop(), que
+ * cancela o work com _sync: um request depois do cabo fora ou ja em DC
+ * brigaria com o PCA9468.
+ */
+
+/* motivo que impede o PPS manual agora, ou NULL */
+static const char *sec_direct_chg_pps_manual_block(struct sec_direct_charger_info *charger)
+{
+	union power_supply_propval value = {0,};
+
+	if (!is_pd_apdo_wire_type(charger->cable_type))
+		return "cable";
+
+	psy_do_property("battery", get,
+		POWER_SUPPLY_EXT_PROP_CURRENT_EVENT, value);
+	if (value.intval & SEC_BAT_CURRENT_EVENT_HV_DISABLE)
+		return "hv_disable";
+
+#if defined(CONFIG_WIRELESS_TX_MODE)
+	psy_do_property("battery", get,
+		POWER_SUPPLY_EXT_PROP_WIRELESS_TX_ENABLE, value);
+	if (value.intval)
+		return "wc_tx";
+#endif
+
+	psy_do_property("battery", get, POWER_SUPPLY_PROP_HEALTH, value);
+	switch (value.intval) {
+	case POWER_SUPPLY_HEALTH_OVERHEAT:
+	case POWER_SUPPLY_HEALTH_OVERHEATLIMIT:
+	case POWER_SUPPLY_HEALTH_COLD:
+	case POWER_SUPPLY_HEALTH_OVERVOLTAGE:
+		return "health";
+	default:
+		break;
+	}
+
+	return NULL;
+}
+
+/* input current do buck: com o PPS manual, o mA pedido (ja <= maxCur do APDO) */
+static int sec_direct_chg_pps_manual_icl(struct sec_direct_charger_info *charger,
+		int input_current)
+{
+	int ma = READ_ONCE(charger->pps_manual_ma);
+
+	if (READ_ONCE(charger->pps_manual_on) && ma > 0)
+		return ma;
+	return input_current;
+}
+
+static void sec_direct_chg_pps_manual_set_icl(struct sec_direct_charger_info *charger,
+		int input_current)
+{
+	union power_supply_propval value = {0,};
+
+	if (input_current <= 0)
+		return;
+	value.intval = input_current;
+	psy_do_property(charger->pdata->main_charger_name, set,
+		POWER_SUPPLY_PROP_CURRENT_MAX, value);
+}
+
+/* com pps_lock: pede o APDO e re-afirma o input current do buck */
+static int sec_direct_chg_pps_manual_apply(struct sec_direct_charger_info *charger)
+{
+	int ret;
+
+	ret = sec_pd_select_pps(charger->pps_manual_pos,
+		charger->pps_manual_mv, charger->pps_manual_ma);
+	if (ret < 0)
+		return ret;
+	sec_direct_chg_pps_manual_set_icl(charger, charger->pps_manual_ma);
+	return 0;
+}
+
+/*
+ * Desliga o PPS manual; true se estava ligado. from_work = chamado pelo
+ * proprio work (sem _sync, que travaria). Sem charger_mutex nem pps_lock.
+ * Devolve o input current que o sec_battery tinha pedido.
+ */
+static bool sec_direct_chg_pps_manual_stop(struct sec_direct_charger_info *charger,
+		const char *why, bool from_work)
+{
+	bool was;
+
+	mutex_lock(&charger->pps_lock);
+	was = charger->pps_manual_on;
+	charger->pps_manual_on = false;
+	mutex_unlock(&charger->pps_lock);
+
+	if (!from_work)
+		cancel_delayed_work_sync(&charger->pps_manual_work);
+
+	if (was) {
+		pr_info("%s: PPS manual off (%s)\n", __func__, why);
+		sec_direct_chg_pps_manual_set_icl(charger, charger->input_current);
+		__pm_relax(charger->pps_ws);
+	}
+	return was;
+}
+
+static void sec_direct_chg_pps_manual_work(struct work_struct *work)
+{
+	struct sec_direct_charger_info *charger = container_of(work,
+		struct sec_direct_charger_info, pps_manual_work.work);
+	const char *why;
+	int ret;
+
+	why = sec_direct_chg_pps_manual_block(charger);
+	if (why) {
+		sec_direct_chg_pps_manual_stop(charger, why, true);
+		return;
+	}
+
+	mutex_lock(&charger->pps_lock);
+	if (!charger->pps_manual_on) {
+		mutex_unlock(&charger->pps_lock);
+		return;
+	}
+	ret = sec_direct_chg_pps_manual_apply(charger);
+	if (ret < 0) {
+		mutex_unlock(&charger->pps_lock);
+		pr_info("%s: keepalive falhou (%d)\n", __func__, ret);
+		sec_direct_chg_pps_manual_stop(charger, "keepalive", true);
+		return;
+	}
+	schedule_delayed_work(&charger->pps_manual_work,
+		msecs_to_jiffies(SEC_DIRECT_CHG_PPS_MANUAL_KEEPALIVE_MS));
+	mutex_unlock(&charger->pps_lock);
+}
+
+static int sec_direct_chg_check_charging_source(struct sec_direct_charger_info *charger);
+static int sec_direct_chg_set_charging_source(struct sec_direct_charger_info *charger,
+		unsigned int charger_mode, int charging_source);
+
+/* EXT_PROP_DIRECT_PPS_MANUAL: 0 desliga; senao SEC_PPS_MANUAL_PACK(pos, mV, mA) */
+static int sec_direct_chg_pps_manual_set(struct sec_direct_charger_info *charger, int packed)
+{
+	int pos = SEC_PPS_MANUAL_POS(packed);
+	int mv = SEC_PPS_MANUAL_MV(packed);
+	int ma = SEC_PPS_MANUAL_MA(packed);
+	const char *why;
+	int ret;
+
+	if (!packed) {
+		if (sec_direct_chg_pps_manual_stop(charger, "user", false) &&
+			is_pd_apdo_wire_type(charger->cable_type)) {
+			/* volta ao normal: PDO fixo e o mux decide de novo (DC se couber) */
+			select_pdo(charger->fpdo_pos > 0 ? charger->fpdo_pos : 1);
+			sec_direct_chg_set_charging_source(charger, charger->charger_mode,
+				sec_direct_chg_check_charging_source(charger));
+		}
+		return 0;
+	}
+
+	if (!pos || !mv || !ma)
+		return -EINVAL;
+
+	why = sec_direct_chg_pps_manual_block(charger);
+	if (why) {
+		pr_info("%s: PPS manual recusado (%s)\n", __func__, why);
+		return strcmp(why, "cable") ? -EBUSY : -ENODEV;
+	}
+
+	mutex_lock(&charger->pps_lock);
+	charger->pps_manual_pos = pos;
+	charger->pps_manual_mv = mv;
+	charger->pps_manual_ma = ma;
+	__pm_stay_awake(charger->pps_ws);	/* antes do on: o stop faz o relax */
+	charger->pps_manual_on = true;
+	mutex_unlock(&charger->pps_lock);
+
+	/* tira o charge pump antes do request: PCA9468 off, buck no charger_mode */
+	sec_direct_chg_set_charging_source(charger, charger->charger_mode,
+		SEC_DIRECT_CHG_CHARGING_SOURCE_SWITCHING);
+
+	mutex_lock(&charger->pps_lock);
+	if (!charger->pps_manual_on) {	/* derrubado no meio (detach etc.) */
+		mutex_unlock(&charger->pps_lock);
+		return -EBUSY;
+	}
+	ret = sec_direct_chg_pps_manual_apply(charger);
+	if (ret < 0) {
+		mutex_unlock(&charger->pps_lock);
+		pr_info("%s: select_pps falhou (%d)\n", __func__, ret);
+		sec_direct_chg_pps_manual_stop(charger, "select_pps", false);
+		return ret;
+	}
+	mod_delayed_work(system_wq, &charger->pps_manual_work,
+		msecs_to_jiffies(SEC_DIRECT_CHG_PPS_MANUAL_KEEPALIVE_MS));
+	mutex_unlock(&charger->pps_lock);
+
+	pr_info("%s: PPS manual on: pdo %d, %dmV, %dmA\n", __func__, pos, mv, ma);
+	return 0;
+}
+
 static int sec_direct_chg_check_charging_source(struct sec_direct_charger_info *charger)
 {
 	union power_supply_propval value = {0,};
@@ -113,6 +318,15 @@ static int sec_direct_chg_check_charging_source(struct sec_direct_charger_info *
 #endif
 
 	pr_info("%s: dc_retry_cnt(%d)\n", __func__, charger->dc_retry_cnt);
+
+	/* NetHunter (v4.27): PPS manual = sempre buck; se algo o impede, cai */
+	if (READ_ONCE(charger->pps_manual_on)) {
+		const char *why = sec_direct_chg_pps_manual_block(charger);
+
+		if (!why)
+			return SEC_DIRECT_CHG_CHARGING_SOURCE_SWITCHING;
+		sec_direct_chg_pps_manual_stop(charger, why, false);
+	}
 
 	if (charger->dc_err) {
 		if (charger->ta_alert_wa) {
@@ -277,7 +491,8 @@ static int sec_direct_chg_set_charging_source(struct sec_direct_charger_info *ch
 			charger->batt_status != POWER_SUPPLY_STATUS_DISCHARGING) {
 			if ((charger->wc_tx_enable && charger->now_isApdo) || !charger->wc_tx_enable)
 				select_pdo(1);
-		} else if ((is_pd_apdo_wire_type(charger->cable_type) &&
+		} else if (!charger->pps_manual_on &&	/* v4.27: o PPS manual fica no APDO */
+			(is_pd_apdo_wire_type(charger->cable_type) &&
 			(charger->now_isApdo ||
 			(charger->dc_err && (charger->ta_alert_mode == OCP_NONE)) ||
 			(!charger->hv_pdo && (charger->fpdo_pos > 1)))) &&
@@ -475,6 +690,13 @@ static int sec_direct_chg_get_property(struct power_supply *psy,
 		case POWER_SUPPLY_EXT_PROP_CHANGE_CHARGING_SOURCE:
 			val->intval = charger->test_mode_source;
 			break;
+		case POWER_SUPPLY_EXT_PROP_DIRECT_PPS_MANUAL:
+			mutex_lock(&charger->pps_lock);
+			val->intval = charger->pps_manual_on ?
+				SEC_PPS_MANUAL_PACK(charger->pps_manual_pos,
+					charger->pps_manual_mv, charger->pps_manual_ma) : 0;
+			mutex_unlock(&charger->pps_lock);
+			break;
 		case POWER_SUPPLY_EXT_PROP_MULTI_CHARGER_MODE:
 			/* so o sysfs "mode" pede, e o max77705 nao a trata: mesmo
 			 * repasse do default, sem a linha de erro a cada leitura */
@@ -521,6 +743,9 @@ static int sec_direct_chg_set_property(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_ONLINE:
 		prev_val = charger->cable_type;
 		charger->cable_type = val->intval;
+		/* v4.27: detach ou saida do PDIC_APDO derruba o PPS manual */
+		if (!is_pd_apdo_wire_type(charger->cable_type))
+			sec_direct_chg_pps_manual_stop(charger, "cable", false);
 		if (charger->cable_type == SEC_BATTERY_CABLE_NONE) {
 #if defined(CONFIG_DUAL_BATTERY_CELL_SENSING)
 			value.intval = 0;
@@ -567,7 +792,9 @@ static int sec_direct_chg_set_property(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_MAX:
 		charger->input_current = val->intval;
-		sec_direct_chg_set_input_current(charger, psp, charger->input_current);
+		/* v4.27: com o PPS manual o buck segue o mA pedido, nao o do sec_battery */
+		sec_direct_chg_set_input_current(charger, psp,
+			sec_direct_chg_pps_manual_icl(charger, charger->input_current));
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_AVG:
 	case POWER_SUPPLY_PROP_CURRENT_NOW:
@@ -661,6 +888,9 @@ static int sec_direct_chg_set_property(struct power_supply *psy,
 			/* If SRCCAP is changed by Src, clear DC err variables */
 			charger->dc_err = false;
 			charger->dc_retry_cnt = 0;
+			break;
+		case POWER_SUPPLY_EXT_PROP_DIRECT_PPS_MANUAL:
+			ret = sec_direct_chg_pps_manual_set(charger, val->intval);
 			break;
 		case POWER_SUPPLY_EXT_PROP_CHANGE_CHARGING_SOURCE:
 			pr_info("%s: POWER_SUPPLY_EXT_PROP_CHANGE_CHARGING_SOURCE(%d, %d)\n",
@@ -821,6 +1051,9 @@ static int sec_direct_charger_probe(struct platform_device *pdev)
 	charger->ta_alert_mode = OCP_NONE;
 
 	mutex_init(&charger->charger_mutex);
+	mutex_init(&charger->pps_lock);
+	INIT_DELAYED_WORK(&charger->pps_manual_work, sec_direct_chg_pps_manual_work);
+	charger->pps_ws = wakeup_source_register(&pdev->dev, "sec-direct-pps-manual");
 
 	charger->psy_chg = power_supply_register(&pdev->dev,
 			&sec_direct_charger_power_supply_desc, &direct_charger_cfg);
@@ -836,6 +1069,8 @@ static int sec_direct_charger_probe(struct platform_device *pdev)
 	return 0;
 
 err_pdata_free:
+	wakeup_source_unregister(charger->pps_ws);
+	mutex_destroy(&charger->pps_lock);
 	mutex_destroy(&charger->charger_mutex);
 	kfree(pdata);
 err_charger_free:
@@ -850,7 +1085,10 @@ static int sec_direct_charger_remove(struct platform_device *pdev)
 
 	pr_info("%s: ++\n", __func__);
 
+	sec_direct_chg_pps_manual_stop(charger, "remove", false);
 	power_supply_unregister(charger->psy_chg);
+	wakeup_source_unregister(charger->pps_ws);
+	mutex_destroy(&charger->pps_lock);
 	mutex_destroy(&charger->charger_mutex);
 
 	dev_dbg(charger->dev, "%s: End\n", __func__);
@@ -879,6 +1117,9 @@ static void sec_direct_charger_shutdown(struct platform_device *pdev)
 	union power_supply_propval value = {0,};
 
 	pr_info("%s: ++\n", __func__);
+
+	/* v4.27: nenhum request PPS depois daqui */
+	sec_direct_chg_pps_manual_stop(charger, "shutdown", false);
 
 	value.intval = SEC_BAT_CHG_MODE_CHARGING_OFF;
 	psy_do_property(charger->pdata->direct_charger_name, set,

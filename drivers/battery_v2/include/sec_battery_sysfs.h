@@ -316,6 +316,11 @@ enum {
 #endif
 	/* VCELL fresco do MAX77705 em uV (v4.22), sec_vcell_now.h */
 	VCELL_NOW,
+#if defined(CONFIG_DIRECT_CHARGING) && defined(CONFIG_PDIC_PD30)
+	/* PPS manual pelo buck e lista de PDOs (v4.27) */
+	BATT_PPS_MANUAL,
+	BATT_PD_LIST,
+#endif
 };
 
 #endif /* __SEC_BATTERY_SYSFS_H */

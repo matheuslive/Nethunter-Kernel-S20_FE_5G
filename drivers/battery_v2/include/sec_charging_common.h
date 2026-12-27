@@ -162,7 +162,24 @@ enum power_supply_ext_property {
 	POWER_SUPPLY_EXT_PROP_INFO,
 	POWER_SUPPLY_EXT_PROP_TTF_FULL_CAPACITY,
 	POWER_SUPPLY_EXT_PROP_WC_EPT_UNKNOWN,
+#if defined(CONFIG_DIRECT_CHARGING)
+	/* NetHunter (v4.27): PPS manual pelo buck (batt_pps_manual), valor
+	 * empacotado por SEC_PPS_MANUAL_PACK; 0 = desligado. No fim do enum
+	 * para nao deslocar nenhum valor existente. */
+	POWER_SUPPLY_EXT_PROP_DIRECT_PPS_MANUAL,
+#endif
 };
+
+/*
+ * NetHunter (v4.27): o intval do EXT_PROP_DIRECT_PPS_MANUAL leva a posicao do
+ * APDO (1-based, como no select_pdo) e a tensao/corrente nas unidades do
+ * request PPS (20 mV e 50 mA): pos[27:24] | mV/20 [17:8] | mA/50 [6:0].
+ */
+#define SEC_PPS_MANUAL_PACK(pos, mv, ma) \
+	((((pos) & 0xF) << 24) | ((((mv) / 20) & 0x3FF) << 8) | (((ma) / 50) & 0x7F))
+#define SEC_PPS_MANUAL_POS(v)	(((v) >> 24) & 0xF)
+#define SEC_PPS_MANUAL_MV(v)	((((v) >> 8) & 0x3FF) * 20)
+#define SEC_PPS_MANUAL_MA(v)	(((v) & 0x7F) * 50)
 
 enum rx_device_type {
 	NO_DEV = 0,

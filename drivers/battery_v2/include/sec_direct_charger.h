@@ -113,7 +113,21 @@ struct sec_direct_charger_info {
 	int dc_charging_current;
 	int test_mode_source;
 	bool dc_low_vbat;	/* NetHunter (B-a): histerese do gate de Vbat baixa */
+
+	/* NetHunter (v4.27): PPS manual pelo buck (batt_pps_manual). O
+	 * pps_lock protege os campos abaixo; o work re-pede o PPS a cada
+	 * SEC_DIRECT_CHG_PPS_MANUAL_KEEPALIVE_MS enquanto ligado. */
+	struct mutex pps_lock;
+	struct delayed_work pps_manual_work;
+	struct wakeup_source *pps_ws;
+	bool pps_manual_on;
+	int pps_manual_pos;
+	int pps_manual_mv;
+	int pps_manual_ma;
 };
+
+/* re-request do PPS: a spec manda o sink repetir em < 15 s */
+#define SEC_DIRECT_CHG_PPS_MANUAL_KEEPALIVE_MS	10000
 
 void sec_direct_chg_init(struct sec_battery_info *battery, struct device *dev);
 #endif /* __SEC_DIRECT_CHARGER_H */

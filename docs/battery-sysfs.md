@@ -30,6 +30,7 @@ sysfs, e é nele que este módulo trabalha.
 | `dc_step_chg_*`, carga rápida de 25 W, e `batt_siop_*` (v4.12+) | ❌ | ✅ |
 | `dc_adc`, retrato do ADC do direct charger (v4.21+) | ❌ | ✅ |
 | `vcell_now`, VCELL fresco do fuel gauge em µV (v4.22+) | ❌ | ✅ |
+| `batt_pps_manual` e `batt_pd_list`, PPS manual pelo buck (v4.27+) | ❌ | ✅ |
 
 ### SIOP e o `siop.sh` absorvido
 
@@ -222,6 +223,62 @@ cat /sys/class/power_supply/battery/vcell_now
 O custo é uma transação i2c de 2 bytes por leitura. O `VCELL` é atualizado
 pelo próprio chip no ciclo de conversão dele (não documentado no fonte); ler
 mais rápido que isso só repete o valor.
+
+### PPS manual pelo buck: `batt_pps_manual` e `batt_pd_list` (kernel v4.27+)
+
+Para testar carregadores (tela "Charger test" do app Mod). Contrato com o app;
+não muda sem combinar com ele.
+
+**`batt_pd_list`** (só leitura, `0444`): uma linha por PDO da lista que o
+`make_pd_list()` monta no attach, sem kmsg. Sem cabo PD, vazio.
+
+```
+idx pdo_pos FIXED|APDO minmV maxmV maxmA sel
+0 1 FIXED 5000 5000 3000 0
+1 2 FIXED 9000 9000 2770 0
+2 4 APDO 3300 11000 3000 1
+```
+
+- `idx` = posição na lista do `sec_battery`; `pdo_pos` = posição no Source
+  Capabilities (1-based, a do `select_pdo`); FIXED tem `minmV = maxmV`.
+- `maxmA` dos FIXED já vem cortado pelo `sec_battery` (potência máxima de PD e
+  `max_input_current`); o dos APDO é o anunciado pela fonte.
+- `sel = 1` no PDO em vigor (`current_pdo_num` do último PS_RDY).
+- A lista só tem o 5 V, **um** FIXED (o de maior tensão que cabe na potência)
+  e todos os APDO: não é o Source Capabilities inteiro.
+
+**`batt_pps_manual`** (`0664`): escrita `"mV mA"` liga, `"0"` desliga.
+
+```sh
+echo "9000 2000" > /sys/class/power_supply/battery/batt_pps_manual
+cat /sys/class/power_supply/battery/batt_pps_manual
+4 9000 2000   (pdo_pos mV mA; "0" se desligado)
+echo 0 > /sys/class/power_supply/battery/batt_pps_manual
+```
+
+- **Sempre pelo buck (MAX77705), nunca pelo charge pump**: com o PPS fixado à
+  mão e o PCA9468 (2:1) ligado a corrente na bateria fica sem controle. Ligado,
+  o mux fica em SWITCHING (flag próprio, não o `test_mode_source`).
+- Escolhe o primeiro APDO do `batt_pd_list` que contém a tensão e aguenta a
+  corrente. Passo de **20 mV** e **50 mA** (unidades do request PPS),
+  `mV <= 11000`.
+- O **input current** do buck segue o mA pedido (re-afirmado a cada 10 s e em
+  todo pedido do `sec_battery`, para a lógica térmica/step não sobrescrever).
+  A corrente de carga da bateria **não** é mexida: é o `batt_max_charge_current`.
+- **Keepalive**: o kernel re-pede o PPS a cada 10 s (a spec manda o sink
+  repetir em < 15 s) e segura o wakelock `sec-direct-pps-manual` enquanto
+  ligado.
+- **Desliga sozinho**: detach, saída do PDIC_APDO, 5V-only (`HV_DISABLE`, que
+  tem precedência), PowerShare (`wc_tx`), health de proteção (overheat,
+  overheatlimit, cold, overvoltage) ou falha no request. O app deve reler o nó.
+- Ao desligar (`"0"`): volta ao PDO fixo e o mux decide de novo (direct
+  charging/PPS automático se couber), como num attach.
+- **Erros da escrita**: `EINVAL` valor fora do passo/limite ou nenhum APDO que
+  contenha a tensão com essa corrente; `ENODEV` sem cabo PDIC_APDO; `EBUSY`
+  com 5V-only, PowerShare ou health de proteção.
+- Ponte: o `store` valida contra o `pd_list` e repassa ao `sec-direct-charger`
+  por `POWER_SUPPLY_EXT_PROP_DIRECT_PPS_MANUAL` (valor empacotado,
+  `SEC_PPS_MANUAL_PACK`); a lógica de PD fica toda no `sec_direct_charger.c`.
 
 ### Leitura sem kmsg (v4.21)
 
