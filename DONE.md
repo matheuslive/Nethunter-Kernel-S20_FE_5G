@@ -1,5 +1,8 @@
 # DONE
 
+### `2026-12-28` Conferir com 24 h de uptime se a detecção de atividade do Google ainda acorda o aparelho (antigo #15)
+Sumiu. Na v4.28 com 24,2 h de uptime, o `ALARM_WAKEUP_ACTIVITY_DETECTION` não aparece no `dumpsys alarm` (na v4.7 eram 719 em 35 h, ~20/h). O GMS caiu de 1217 wakeups em 35 h (~35/h) para 451 em 24,2 h (~19/h). O que resta: 254 em `*walarm*:null` (alarme sem nome, origem não identificada; não dá para excluir que parte seja a mesma função) e 146 em `GmsAlarm:NetworkLocationScanner`. Causa do sumiço não investigada.
+
 ### `2026-12-27` Validar a v4.19 (kmsg, quinta onda) com toque e com suspend (antigo #20)
 Medido na v4.28, que mantém a quinta onda: no `dmesg` de ~38 min de uptime, 70 suspends (`Disabling non-boot CPUs`) e 0 linhas de hotplug de CPU (`shutdown`/`is up`/`killed`/`no longer affine`). Touch: 0 `ttype(` e 0 `IB is null` no kmsg, com transições N/P registradas no `/proc/tsp_msg` (5 no buffer), ou seja, elas ocorreram e ficaram só no `sec_tsp_log`. Uso de toque leve, não uma rajada como a da v4.18.
 
