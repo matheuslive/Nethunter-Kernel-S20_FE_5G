@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-30
+- **18:27 Descartado:** três itens do TODO movidos para o DONE: piso do little, ThinLTO e UFS a 403 MHz/HZ 100/300; TODO renumerado ([41f1797f2](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/41f1797f2))
 - **14:10 Corrigido (v4.29):** religar a carga com `hmt_ta_charge=1` depois de uma pausa não desconta mais a pausa inteira do safety timer (o que podia expirá-lo na hora e parar a carga); a referência só é zerada na transição 0→1. Falta testar no aparelho ([eb7ef6213](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/eb7ef6213))
 - **13:56 Implementado (v4.29):** 3º campo opcional no `batt_pps_manual`, para a tela "Charger test" do app Mod: `"mV mA [icl]"` pede `mA` à fonte e limita a entrada do celular (input current limit do MAX77705) a `icl` (passo 50, `100 <= icl <= mA`); ex.: `"9000 1000 500"`. Sem o `icl`, igual a antes; a leitura só ganha o 4º campo quando `icl != mA`. Vale no apply, no keepalive de 10 s e em todo pedido do `sec_battery`. Lixo depois dos campos agora dá `EINVAL`; a v4.27/v4.28 ignoram o 3º campo em silêncio, então o app detecta o suporte relendo o nó. Contrato e efeitos do `icl` baixo (falso cheio, safety timer) em `docs/battery-sysfs.md`. Compilado; falta testar no aparelho ([fbdaef175](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/fbdaef175))
 
