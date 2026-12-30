@@ -1,5 +1,8 @@
 # DONE
 
+### `2026-12-30` Validar a quarta onda de kmsg (v4.18) carregando e com a câmera (antigo #12)
+Medido na v4.29 com `tools/kmsg-onda4-proj.py`. **Carregando por USB-PD/PPS:** 0 linha/min das fontes da onda, total de 613 a 970/min (1378/min na v4.17). **Com a câmera aberta e fechada algumas vezes** (3,2 min de janela, uso concentrado em ~50 s): 0 linha/min das fontes de câmera da onda, total de 1442/min. O que a câmera ainda imprime (fora da onda): `CAM_INFO` a 269/min e `CAM_WARN` a 29/min na média da janela; os maiores são `cam_vfe_camif_lite_resource_start` (82 linhas), `msm_cam_sensor_handle_reg_gpio` (56) e `Skip Frame ... not ready` (43).
+
 ### `2026-12-30` Validar no aparelho o `icl` do `batt_pps_manual` e o safety timer (v4.29) (antigo #15)
 Validado no S20 com carregador PPS de 25 W, bateria em 25-32 %.
 - **`icl`:** `"9000 1000 500"` → `iin` de 477-500 mA e `vbyp` ~9,2 V por 43 s; trocando só o `icl`, 800 → ~787 mA e 300 → ~295 mA em até ~2 s; sem `icl` → ~985 mA, leitura com 3 campos. `icl` maior que `mA`, fora do passo e lixo no fim são recusados sem mudar o estado (`EINVAL` conferido pelo toybox; o `echo` do mksh mostra "I/O error").

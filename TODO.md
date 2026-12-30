@@ -56,16 +56,13 @@ nomount.ko se recompilam juntos.
 
 ## Validação
 
-### `#12` Validar a quarta onda de kmsg (v4.18, segue na v4.29) com a câmera
-*validação* — Descarregando ([finding](docs/findings/2026-11-16-kmsg-v4.18.md)) e carregando por USB-PD/PPS (v4.29, 2026-12-30: 0 linha/min das fontes da onda; total de 613 a 970/min, contra 1378/min na v4.17) já conferidos. Falta capturar com a **câmera aberta e fechada algumas vezes**. Medir com `~/Android/S20FE_re/scripts/kmsg-top.py` e `tools/kmsg-onda4-proj.py`. (adicionado 2026-11-16; os candidatos da quinta onda saíram na v4.19)
-
-### `#13` Confirmar o keepalive do PPS manual (firmware MAX77705 vs. kernel)
+### `#12` Confirmar o keepalive do PPS manual (firmware MAX77705 vs. kernel)
 *validação* — (2026-12-27) — a v4.27 (PPS manual) reenvia o request PPS a cada 10 s (`sec_direct_chg_pps_manual_work`); falta provar se isso é necessário ou se o firmware do MAX77705 segura o PPS sozinho (memória `pps-keepalive-pca9468-so-le-adc`; na validação de 2026-12-27 o PPS segurou 9 V por >1 min, mas com o keepalive **ligado**, então não isola a causa). Não há sysfs/param para desligar o keepalive → exige **kernel de teste**. Plano: adicionar module param `pps_manual_keepalive` (bool, default on; off = manda o request PPS uma vez e nunca reenvia) guardando o `mod_delayed_work` inicial em `sec_direct_chg_pps_manual_set` **e** o reschedule no work; build throwaway (VERSION de teste, não sobrescrever `build/r8q/v4.29/`); gravar com `NO_COMPANION=1` (o teste só usa sysfs de carga built-in); reboot; com carregador PPS 25 W plugado `echo 0 > /sys/module/sec_direct_charger/parameters/pps_manual_keepalive` → `echo "9000 2000" > /sys/class/power_supply/battery/batt_pps_manual` → observar `vbyp_voltage` ~40 s. Segura >15 s = **firmware mantém** (keepalive redundante, belt-and-suspenders); cai a ~5 V em ~10–15 s = **keepalive necessário**. Religar o param como controle. Restaurar a v4.29 + reboot no fim. Ver `dc-status-e-pps-manual-v4.27`. (Usuário adiou o teste em 2026-12-27.)
 
-### `#14` Confirmar on-device o `batt_fg_power` em PowerShare/OTG
+### `#13` Confirmar on-device o `batt_fg_power` em PowerShare/OTG
 *validação* — (2026-12-27) — sem cabo e direct charging já conferidos no aparelho (v4.28): em DC o `iin`/`vbyp` ficam residuais e o `isys` lê 0 (doc atualizada). Falta **PowerShare/OTG** (`wc_tx=1`, carregando outro aparelho): ver se o `iin` mede a corrente que sai e o que o `vbyp` (saída do boost UNO/`VBYPSET`) reporta, e fechar a linha "a conferir" da tabela em `docs/battery-sysfs.md`. Pedido do app Mod (tela Charger test).
 
 ## Roadmap
 
-### `#15` zram: writeback LRU da Samsung só aguenta uma zram com backing
+### `#14` zram: writeback LRU da Samsung só aguenta uma zram com backing
 *roadmap* — (2026-11-17, achado da filha zram0-wb do Mod, conferido no fonte) O `drivers/block/zram/zram_drv.c` guarda a zram com backing num global `g_zram` (l. 348, gravado em 452). O `zram_writeback_end_io` (l. 1332) acorda o `g_zram->wbd_wait`, não a zram do bio. Com duas zram com backing, o `zram_wbd` da outra fica em D para sempre e o reset dela trava. Também o `try_wakeup_zram_wbd(g_zram)` (l. 1139) e as checagens das l. 1549/1584 supõem uma só. Contorno atual: o Mod (companion v37) recusa writeback na zram extra quando o zram0 tem backing, e vice-versa. Conserto, se valer: acordar a zram do bio (`bio->bi_private` ou `bio->bi_disk->private_data`) e trocar o `g_zram` por estado por device.
