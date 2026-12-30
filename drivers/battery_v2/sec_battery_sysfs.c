@@ -2826,6 +2826,12 @@ ssize_t sec_bat_store_attrs(
 
 			/* do not charge off without cable type, since wdt could be expired */
 			if (x) {
+				/* NetHunter (v4.29): o safety timer nao e calculado com a
+				 * carga cortada; sem zerar a referencia, a pausa inteira
+				 * seria descontada dele na volta. So na transicao: "1"
+				 * repetido nao pode segurar o timer. */
+				if (battery->current_event & SEC_BAT_CURRENT_EVENT_CHARGE_DISABLE)
+					battery->prev_safety_time = 0;
 				sec_bat_set_current_event(battery, 0, SEC_BAT_CURRENT_EVENT_CHARGE_DISABLE);
 				/* No charging when FULL & NONE */
 				if(!is_nocharge_type(battery->cable_type) &&
