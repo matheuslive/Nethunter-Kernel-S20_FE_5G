@@ -1,5 +1,8 @@
 # DONE
 
+### `2026-12-30` repro-release.sh: reverter os patches do KernelSU-Next antes de reproduzir versão antiga (antigo #4)
+Novo `tools/ksu-reset.sh`, chamado antes do `ksu-patches.sh`: compara o working tree do submódulo com commit + patches do KDIR (index temporário); igual, não toca em nada; diferente, guarda o diff em `build/r8q/ksu-reset-<data>.patch` e zera. Testado num clone do submódulo (limpo, completo, volta para 0001+0002, submódulo vazio); não foi rodado um repro completo de versão antiga.
+
 ### `2026-12-30` Validar a quarta onda de kmsg (v4.18) carregando e com a câmera (antigo #12)
 Medido na v4.29 com `tools/kmsg-onda4-proj.py`. **Carregando por USB-PD/PPS:** 0 linha/min das fontes da onda, total de 613 a 970/min (1378/min na v4.17). **Com a câmera aberta e fechada algumas vezes** (3,2 min de janela, uso concentrado em ~50 s): 0 linha/min das fontes de câmera da onda, total de 1442/min. O que a câmera ainda imprime (fora da onda): `CAM_INFO` a 269/min e `CAM_WARN` a 29/min na média da janela; os maiores são `cam_vfe_camif_lite_resource_start` (82 linhas), `msm_cam_sensor_handle_reg_gpio` (56) e `Skip Frame ... not ready` (43).
 

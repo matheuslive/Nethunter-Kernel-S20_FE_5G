@@ -106,7 +106,9 @@ if [ "${RECACHE:-0}" = 1 ]; then
 	export CCACHE_RECACHE=1
 fi
 
-# KernelSU-Next (v4.13+): patches locais no submodulo; no-op em arvore sem KSU
+# KernelSU-Next (v4.13+): patches locais no submodulo; no-op em arvore sem KSU.
+# Antes, tira patch de outra versao que tenha ficado no working tree.
+"$(dirname "$(readlink -f "$0")")/ksu-reset.sh" "$KDIR"
 [ ! -e "$KDIR/tools/ksu-patches.sh" ] || "$KDIR/tools/ksu-patches.sh" "$KDIR"
 
 # Resumo de tempo/-j/ccache no fim, tambem se falhar (tools/build-metrics.sh)

@@ -54,7 +54,9 @@ event_queue, apk_sign, throne_tracker), que são correções independentes. O ar
 
 Como é aplicado: o `tools/ksu-patches.sh` aplica `patches/kernelsu-next/*.patch` no working
 tree do submódulo, de forma idempotente (aplicado é pulado; patch que não aplica nem reverte é
-fatal). O `build.sh` e o `tools/repro-release.sh` o chamam antes do `make`. O commit do
+fatal). O `build.sh` e o `tools/repro-release.sh` o chamam antes do `make`. O repro roda antes o
+`tools/ksu-reset.sh`: se o working tree não for exatamente commit + patches da árvore (sobra de
+patch de outra versão), guarda o diff em `build/r8q/ksu-reset-<data>.patch` e o zera. O commit do
 submódulo continua o da tag, então a versão (`rev-list --count` + 289) segue **33294**, e o
 `git status` do kernel mostra o submódulo com "modified content": é esperado. O hook LSM
 `inode_rename` continua chamando o `track_throne()` direto, como na ponta da `legacy` (só depois
