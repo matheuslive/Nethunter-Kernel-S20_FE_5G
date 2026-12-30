@@ -247,12 +247,16 @@ idx pdo_pos FIXED|APDO minmV maxmV maxmA sel
 - A lista só tem o 5 V, **um** FIXED (o de maior tensão que cabe na potência)
   e todos os APDO: não é o Source Capabilities inteiro.
 
-**`batt_pps_manual`** (`0664`): escrita `"mV mA"` liga, `"0"` desliga.
+**`batt_pps_manual`** (`0664`): escrita `"mV mA [icl]"` liga, `"0"` desliga. O
+`icl` existe a partir da **v4.29**.
 
 ```sh
 echo "9000 2000" > /sys/class/power_supply/battery/batt_pps_manual
 cat /sys/class/power_supply/battery/batt_pps_manual
 4 9000 2000   (pdo_pos mV mA; "0" se desligado)
+echo "9000 1000 500" > /sys/class/power_supply/battery/batt_pps_manual   # v4.29+
+cat /sys/class/power_supply/battery/batt_pps_manual
+4 9000 1000 500   (4º campo só quando icl != mA)
 echo 0 > /sys/class/power_supply/battery/batt_pps_manual
 ```
 
@@ -262,7 +266,24 @@ echo 0 > /sys/class/power_supply/battery/batt_pps_manual
 - Escolhe o primeiro APDO do `batt_pd_list` que contém a tensão e aguenta a
   corrente. Passo de **20 mV** e **50 mA** (unidades do request PPS),
   `mV <= 11000`.
-- O **input current** do buck segue o mA pedido (re-afirmado a cada 10 s e em
+- **`icl`** (v4.29+, opcional): pede `mA` à fonte e limita a entrada do celular
+  (input current limit do MAX77705) a `icl`. Passo de 50 mA,
+  `100 <= icl <= mA` (abaixo de 100 o driver grava `0x00` no registrador). Sem
+  ele, `icl = mA`, como antes. Reescrever o nó já ligado, mudando só o `icl`,
+  aplica o valor novo na hora. O registrador vai até 3200 mA: acima disso o
+  driver satura nele, e o nó segue mostrando o valor pedido.
+- **Leitura**: o 4º campo só aparece quando `icl != mA`; com os dois iguais a
+  linha tem os 3 campos de sempre (compatível com o app que exige 3).
+- **Lixo depois dos campos** (`"9000 1000 500 x"`, `"9000 1000 abc"`): `EINVAL`
+  a partir da v4.29; espaço e `\n` no fim são aceitos. Num primeiro campo `0`
+  o resto é ignorado e desliga, como sempre.
+- **Detectar o suporte ao `icl`**: na v4.27/v4.28 o `store` lia só dois números
+  e **ignorava em silêncio** o 3º campo (o write dá certo, sem `EINVAL`, e o
+  buck fica em `mA`). O write não serve de teste, portanto: escrever com
+  `icl < mA` e **reler**; 4 campos = suportado, 3 campos = kernel antigo, com a
+  entrada limitada só pelo `mA`. Sem cabo, usar a versão do `uname -r`
+  (`..._v4.29` ou maior).
+- O **input current** do buck segue o `icl` (re-afirmado a cada 10 s e em
   todo pedido do `sec_battery`, para a lógica térmica/step não sobrescrever).
   A corrente de carga da bateria **não** é mexida: é o `batt_max_charge_current`.
 - **Keepalive**: o kernel re-pede o PPS a cada 10 s (a spec manda o sink
@@ -273,9 +294,22 @@ echo 0 > /sys/class/power_supply/battery/batt_pps_manual
   overheatlimit, cold, overvoltage) ou falha no request. O app deve reler o nó.
 - Ao desligar (`"0"`): volta ao PDO fixo e o mux decide de novo (direct
   charging/PPS automático se couber), como num attach.
-- **Erros da escrita**: `EINVAL` valor fora do passo/limite ou nenhum APDO que
-  contenha a tensão com essa corrente; `ENODEV` sem cabo PDIC_APDO; `EBUSY`
-  com 5V-only, PowerShare ou health de proteção.
+- **AICL**: se o VBUS afundar até o limite do buck (~4,6 V: cabo ruim ou PPS
+  pedido abaixo disso), o MAX77705 baixa o limite sozinho, de 100 em 100 mA,
+  até o piso de 300; o keepalive repõe o `icl` em até 10 s. Com `icl <= 300`
+  ele não reduz.
+- **Falso "cheio" com `icl` baixo**: o `sec_battery` dá carga completa quando a
+  corrente na bateria fica entre 0 e 655 mA com a célula acima do
+  `full_condition_vcell` (4330 mV na célula nova, 4220 no último degrau de age).
+  Com a entrada estrangulada isso acontece antes da hora: o SOC é reescalado
+  para 100 % e a carga pode parar. O PPS manual continua ligado. Testar com a
+  célula abaixo dessa tensão.
+- **Safety timer**: conta pela potência do carregador, não pelo `icl`; uma carga
+  longa e lenta com a tela apagada pode expirar (`health` = *Safety timer
+  expire*, carga parada). O PPS manual não cai por isso.
+- **Erros da escrita**: `EINVAL` valor fora do passo/limite, lixo no fim
+  (v4.29+) ou nenhum APDO que contenha a tensão com essa corrente; `ENODEV` sem
+  cabo PDIC_APDO; `EBUSY` com 5V-only, PowerShare ou health de proteção.
 - Ponte: o `store` valida contra o `pd_list` e repassa ao `sec-direct-charger`
   por `POWER_SUPPLY_EXT_PROP_DIRECT_PPS_MANUAL` (valor empacotado,
   `SEC_PPS_MANUAL_PACK`); a lógica de PD fica toda no `sec_direct_charger.c`.

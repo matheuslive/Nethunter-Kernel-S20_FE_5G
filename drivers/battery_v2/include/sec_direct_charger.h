@@ -124,6 +124,7 @@ struct sec_direct_charger_info {
 	int pps_manual_pos;
 	int pps_manual_mv;
 	int pps_manual_ma;
+	int pps_manual_icl;	/* v4.29: input current do buck, <= pps_manual_ma */
 };
 
 /* re-request do PPS: a spec manda o sink repetir em < 15 s */

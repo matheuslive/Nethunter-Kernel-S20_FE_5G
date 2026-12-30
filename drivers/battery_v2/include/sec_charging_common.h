@@ -173,12 +173,17 @@ enum power_supply_ext_property {
 /*
  * NetHunter (v4.27): o intval do EXT_PROP_DIRECT_PPS_MANUAL leva a posicao do
  * APDO (1-based, como no select_pdo) e a tensao/corrente nas unidades do
- * request PPS (20 mV e 50 mA): pos[27:24] | mV/20 [17:8] | mA/50 [6:0].
+ * request PPS (20 mV e 50 mA).
+ * NetHunter (v4.29): leva tambem o icl, o input current limit do buck (50 mA,
+ * <= mA pedido a fonte); o mV desceu um bit para caber sem tocar o de sinal:
+ * pos[27:24] | icl/50 [23:17] | mV/20 [16:7] | mA/50 [6:0].
  */
-#define SEC_PPS_MANUAL_PACK(pos, mv, ma) \
-	((((pos) & 0xF) << 24) | ((((mv) / 20) & 0x3FF) << 8) | (((ma) / 50) & 0x7F))
+#define SEC_PPS_MANUAL_PACK(pos, mv, ma, icl) \
+	((((pos) & 0xF) << 24) | ((((icl) / 50) & 0x7F) << 17) | \
+	 ((((mv) / 20) & 0x3FF) << 7) | (((ma) / 50) & 0x7F))
 #define SEC_PPS_MANUAL_POS(v)	(((v) >> 24) & 0xF)
-#define SEC_PPS_MANUAL_MV(v)	((((v) >> 8) & 0x3FF) * 20)
+#define SEC_PPS_MANUAL_ICL(v)	((((v) >> 17) & 0x7F) * 50)
+#define SEC_PPS_MANUAL_MV(v)	((((v) >> 7) & 0x3FF) * 20)
 #define SEC_PPS_MANUAL_MA(v)	(((v) & 0x7F) * 50)
 
 enum rx_device_type {

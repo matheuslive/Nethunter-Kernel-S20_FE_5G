@@ -117,6 +117,8 @@ static bool sec_direct_chg_set_switching_charge(
  * Todo caminho de saida passa por sec_direct_chg_pps_manual_stop(), que
  * cancela o work com _sync: um request depois do cabo fora ou ja em DC
  * brigaria com o PCA9468.
+ * NetHunter (v4.29): o icl separa o input current do buck do mA pedido a
+ * fonte (icl <= mA; sem o 3o campo na escrita, icl = mA).
  */
 
 /* motivo que impede o PPS manual agora, ou NULL */
@@ -153,14 +155,14 @@ static const char *sec_direct_chg_pps_manual_block(struct sec_direct_charger_inf
 	return NULL;
 }
 
-/* input current do buck: com o PPS manual, o mA pedido (ja <= maxCur do APDO) */
+/* input current do buck: com o PPS manual, o icl (<= mA pedido <= maxCur do APDO) */
 static int sec_direct_chg_pps_manual_icl(struct sec_direct_charger_info *charger,
 		int input_current)
 {
-	int ma = READ_ONCE(charger->pps_manual_ma);
+	int icl = READ_ONCE(charger->pps_manual_icl);
 
-	if (READ_ONCE(charger->pps_manual_on) && ma > 0)
-		return ma;
+	if (READ_ONCE(charger->pps_manual_on) && icl > 0)
+		return icl;
 	return input_current;
 }
 
@@ -185,7 +187,7 @@ static int sec_direct_chg_pps_manual_apply(struct sec_direct_charger_info *charg
 		charger->pps_manual_mv, charger->pps_manual_ma);
 	if (ret < 0)
 		return ret;
-	sec_direct_chg_pps_manual_set_icl(charger, charger->pps_manual_ma);
+	sec_direct_chg_pps_manual_set_icl(charger, charger->pps_manual_icl);
 	return 0;
 }
 
@@ -249,12 +251,13 @@ static int sec_direct_chg_check_charging_source(struct sec_direct_charger_info *
 static int sec_direct_chg_set_charging_source(struct sec_direct_charger_info *charger,
 		unsigned int charger_mode, int charging_source);
 
-/* EXT_PROP_DIRECT_PPS_MANUAL: 0 desliga; senao SEC_PPS_MANUAL_PACK(pos, mV, mA) */
+/* EXT_PROP_DIRECT_PPS_MANUAL: 0 desliga; senao SEC_PPS_MANUAL_PACK(pos, mV, mA, icl) */
 static int sec_direct_chg_pps_manual_set(struct sec_direct_charger_info *charger, int packed)
 {
 	int pos = SEC_PPS_MANUAL_POS(packed);
 	int mv = SEC_PPS_MANUAL_MV(packed);
 	int ma = SEC_PPS_MANUAL_MA(packed);
+	int icl = SEC_PPS_MANUAL_ICL(packed);
 	const char *why;
 	int ret;
 
@@ -269,7 +272,7 @@ static int sec_direct_chg_pps_manual_set(struct sec_direct_charger_info *charger
 		return 0;
 	}
 
-	if (!pos || !mv || !ma)
+	if (!pos || !mv || !ma || !icl || icl > ma)
 		return -EINVAL;
 
 	why = sec_direct_chg_pps_manual_block(charger);
@@ -282,6 +285,7 @@ static int sec_direct_chg_pps_manual_set(struct sec_direct_charger_info *charger
 	charger->pps_manual_pos = pos;
 	charger->pps_manual_mv = mv;
 	charger->pps_manual_ma = ma;
+	charger->pps_manual_icl = icl;
 	__pm_stay_awake(charger->pps_ws);	/* antes do on: o stop faz o relax */
 	charger->pps_manual_on = true;
 	mutex_unlock(&charger->pps_lock);
@@ -306,7 +310,8 @@ static int sec_direct_chg_pps_manual_set(struct sec_direct_charger_info *charger
 		msecs_to_jiffies(SEC_DIRECT_CHG_PPS_MANUAL_KEEPALIVE_MS));
 	mutex_unlock(&charger->pps_lock);
 
-	pr_info("%s: PPS manual on: pdo %d, %dmV, %dmA\n", __func__, pos, mv, ma);
+	pr_info("%s: PPS manual on: pdo %d, %dmV, %dmA, icl %dmA\n",
+		__func__, pos, mv, ma, icl);
 	return 0;
 }
 
@@ -694,7 +699,8 @@ static int sec_direct_chg_get_property(struct power_supply *psy,
 			mutex_lock(&charger->pps_lock);
 			val->intval = charger->pps_manual_on ?
 				SEC_PPS_MANUAL_PACK(charger->pps_manual_pos,
-					charger->pps_manual_mv, charger->pps_manual_ma) : 0;
+					charger->pps_manual_mv, charger->pps_manual_ma,
+					charger->pps_manual_icl) : 0;
 			mutex_unlock(&charger->pps_lock);
 			break;
 		case POWER_SUPPLY_EXT_PROP_MULTI_CHARGER_MODE:
@@ -792,7 +798,7 @@ static int sec_direct_chg_set_property(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_MAX:
 		charger->input_current = val->intval;
-		/* v4.27: com o PPS manual o buck segue o mA pedido, nao o do sec_battery */
+		/* v4.27: com o PPS manual o buck segue o icl (v4.29), nao o do sec_battery */
 		sec_direct_chg_set_input_current(charger, psp,
 			sec_direct_chg_pps_manual_icl(charger, charger->input_current));
 		break;

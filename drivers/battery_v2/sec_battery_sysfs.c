@@ -2102,17 +2102,24 @@ ssize_t sec_bat_show_attrs(struct device *dev,
 		break;
 #if defined(CONFIG_DIRECT_CHARGING) && defined(CONFIG_PDIC_PD30)
 	case BATT_PPS_MANUAL:
-		/* "0" ou "pdo_pos mV mA" em vigor (docs/battery-sysfs.md) */
+		/* "0" ou "pdo_pos mV mA[ icl]" em vigor (docs/battery-sysfs.md); o
+		 * icl (v4.29) so aparece quando difere do mA: app antigo le 3 campos */
 		value.intval = 0;
 		psy_do_property(battery->pdata->charger_name, get,
 			POWER_SUPPLY_EXT_PROP_DIRECT_PPS_MANUAL, value);
-		if (value.intval)
-			i += scnprintf(buf + i, PAGE_SIZE - i, "%d %d %d\n",
+		if (value.intval) {
+			i += scnprintf(buf + i, PAGE_SIZE - i, "%d %d %d",
 				SEC_PPS_MANUAL_POS(value.intval),
 				SEC_PPS_MANUAL_MV(value.intval),
 				SEC_PPS_MANUAL_MA(value.intval));
-		else
+			if (SEC_PPS_MANUAL_ICL(value.intval) !=
+				SEC_PPS_MANUAL_MA(value.intval))
+				i += scnprintf(buf + i, PAGE_SIZE - i, " %d",
+					SEC_PPS_MANUAL_ICL(value.intval));
+			i += scnprintf(buf + i, PAGE_SIZE - i, "\n");
+		} else {
 			i += scnprintf(buf + i, PAGE_SIZE - i, "0\n");
+		}
 		break;
 	case BATT_PD_LIST:
 		/* Uma linha por PDO do make_pd_list (contrato com o app Mod,
@@ -4183,19 +4190,28 @@ ssize_t sec_bat_store_attrs(
 		 * mA <= maxCur do APDO. -EINVAL valor invalido, -ENODEV sem cabo
 		 * PDIC_APDO, -EBUSY com 5V-only (HV_DISABLE), PowerShare ou
 		 * protecao termica. A logica de PD fica no sec_direct_charger.
+		 * NetHunter (v4.29): "mV mA icl" pede mA a fonte e limita a entrada
+		 * do buck a icl (passo 50, 100 <= icl <= mA; abaixo de 100 o
+		 * MAX77705 grava 0x00). Sem icl, icl = mA. Lixo depois dos campos e
+		 * -EINVAL (ate a v4.28 o resto da linha era ignorado).
 		 */
 		{
-			int mv = 0, ma = 0, n, pos = 0;
+			int mv = 0, ma = 0, icl = 0, n, pos = 0, used = 0;
 			unsigned int k, end;
 
-			n = sscanf(buf, "%10d %10d", &mv, &ma);
+			n = sscanf(buf, "%10d %10d %n%10d %n",
+				&mv, &ma, &used, &icl, &used);	/* %n nao conta */
 			if (n < 1)
 				return -EINVAL;
 			if (mv == 0) {
 				value.intval = 0;
 			} else {
-				if (n != 2 || mv < 0 || mv > 11000 || mv % 20 ||
+				if (n == 2)
+					icl = ma;
+				if (n < 2 || buf[used] || mv < 0 || mv > 11000 || mv % 20 ||
 					ma <= 0 || ma % 50 || ma > 6350)
+					return -EINVAL;
+				if (n == 3 && (icl < 100 || icl > ma || icl % 50))
 					return -EINVAL;
 				if (!is_pd_apdo_wire_type(battery->cable_type))
 					return -ENODEV;
@@ -4214,10 +4230,10 @@ ssize_t sec_bat_store_attrs(
 				}
 				if (!pos)
 					return -EINVAL;
-				value.intval = SEC_PPS_MANUAL_PACK(pos, mv, ma);
+				value.intval = SEC_PPS_MANUAL_PACK(pos, mv, ma, icl);
 			}
-			dev_info(battery->dev, "%s: BATT_PPS_MANUAL(%d %d -> pdo %d)\n",
-				__func__, mv, ma, pos);
+			dev_info(battery->dev, "%s: BATT_PPS_MANUAL(%d %d %d -> pdo %d)\n",
+				__func__, mv, ma, icl, pos);
 			ret = psy_do_property(battery->pdata->charger_name, set,
 				POWER_SUPPLY_EXT_PROP_DIRECT_PPS_MANUAL, value);
 			if (ret >= 0)
