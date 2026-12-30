@@ -74,7 +74,10 @@ nomount.ko se recompilam juntos.
 ### `#17` Confirmar on-device o `batt_fg_power` em PowerShare/OTG
 *validação* — (2026-12-27) — sem cabo e direct charging já conferidos no aparelho (v4.28): em DC o `iin`/`vbyp` ficam residuais e o `isys` lê 0 (doc atualizada). Falta **PowerShare/OTG** (`wc_tx=1`, carregando outro aparelho): ver se o `iin` mede a corrente que sai e o que o `vbyp` (saída do boost UNO/`VBYPSET`) reporta, e fechar a linha "a conferir" da tabela em `docs/battery-sysfs.md`. Pedido do app Mod (tela Charger test).
 
+### `#18` Validar no aparelho o `icl` do `batt_pps_manual` (v4.29)
+*validação* — (2026-12-30) — pedido do app Mod; compilado e publicado, falta gravar (`tools/flash-booted.sh`, com a aprovação do usuário) e testar com carregador PPS e célula abaixo de 4,2 V (evita o falso cheio): (1) `"9000 1000 500"` → `iin` do `batt_fg_power` ≤ ~500 mA, `vbyp` ~9 V, estável por > 30 s; (2) reescrever só o `icl` aplica na hora; (3) `"9000 1000"` igual à v4.28, leitura com 3 campos; (4) `"0"` volta ao normal; (5) `hmt_ta_charge=0` com o PPS ligado corta só a carga da bateria. Avisar a mãe do Mod. Risco achado no código, não corrigido: `hmt_ta_charge=0` não zera o `prev_safety_time`, e a pausa pode ser descontada inteira do safety timer ao voltar com `1`.
+
 ## Roadmap
 
-### `#18` zram: writeback LRU da Samsung só aguenta uma zram com backing
+### `#19` zram: writeback LRU da Samsung só aguenta uma zram com backing
 *roadmap* — (2026-11-17, achado da filha zram0-wb do Mod, conferido no fonte) O `drivers/block/zram/zram_drv.c` guarda a zram com backing num global `g_zram` (l. 348, gravado em 452). O `zram_writeback_end_io` (l. 1332) acorda o `g_zram->wbd_wait`, não a zram do bio. Com duas zram com backing, o `zram_wbd` da outra fica em D para sempre e o reset dela trava. Também o `try_wakeup_zram_wbd(g_zram)` (l. 1139) e as checagens das l. 1549/1584 supõem uma só. Contorno atual: o Mod (companion v37) recusa writeback na zram extra quando o zram0 tem backing, e vice-versa. Conserto, se valer: acordar a zram do bio (`bio->bi_private` ou `bio->bi_disk->private_data`) e trocar o `g_zram` por estado por device.
