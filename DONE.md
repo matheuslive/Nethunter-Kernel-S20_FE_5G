@@ -1,5 +1,12 @@
 # DONE
 
+### `2026-12-30` Validar no aparelho o `icl` do `batt_pps_manual` e o safety timer (v4.29) (antigo #15)
+Validado no S20 com carregador PPS de 25 W, bateria em 25-32 %.
+- **`icl`:** `"9000 1000 500"` → `iin` de 477-500 mA e `vbyp` ~9,2 V por 43 s; trocando só o `icl`, 800 → ~787 mA e 300 → ~295 mA em até ~2 s; sem `icl` → ~985 mA, leitura com 3 campos. `icl` maior que `mA`, fora do passo e lixo no fim são recusados sem mudar o estado (`EINVAL` conferido pelo toybox; o `echo` do mksh mostra "I/O error").
+- **`"0"`:** volta ao charge pump, ~3,3-3,5 A na bateria em ~4 s.
+- **`hmt_ta_charge=0` com PPS:** 3-10 mA na bateria com o VBUS em ~9 V (medido pelo Mod).
+- **Safety timer:** pausa de 60 s em carga normal (sem PPS manual), `REMAIN_TIME` 9110000 antes e 9110000 depois, e volta a descontar 10 s por ciclo. A tela física estava acesa; o estado apagado foi simulado pelo nó `battery/lcd` (`0`, restaurado para `1`), que é o `lcd_status` lido pelo cálculo.
+
 ### `2026-12-30` Descartado: piso do little (antigo #2)
 Decisão do usuário: manter o valor de fábrica (691200). Registro original: (2026-08-11) — e o `/vendor/bin/init.qcom.post_boot.sh`, bloco `"kona")`, linha 5233: `echo 691200 > .../policy0/scaling_min_freq`. **Nao e restricao de hardware** — escrever `300000` funciona, persiste (o script roda uma vez, no boot) e o little passa a usar 300/403/518/614 MHz na hora; medido ~4,5% de residencia nas 4 freqs baixas em ~20 min de uso leve. Trade-off: o 691200 e provavelmente deliberado da Qualcomm por latencia/jank na UI, entao remover troca energia por responsividade — nao e ganho gratis, precisa de teste de uso real. **Persistir exige `service.sh` do modulo Magisk** (roda depois do post_boot); mudar no kernel/defconfig nao adianta. **Decisao de 2026-08-11: nao mexer por ora** — o teste foi revertido e o aparelho esta no valor de fabrica (691200). Se um dia valer testar, o caminho e o `service.sh`, e o criterio de aceite tem que incluir jank/responsividade, nao so residencia de frequencia
 
