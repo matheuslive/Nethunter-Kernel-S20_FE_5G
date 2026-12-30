@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-30
+- **19:10 Validado (v4.29):** quarta onda do kmsg com 0 linha/min também com a câmera aberta e fechada ([c39abd1a9](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/c39abd1a9))
 - **19:01 Validado (v4.29):** `icl` do `batt_pps_manual` limita a entrada como pedido (500/800/300 mA) e a pausa por `hmt_ta_charge` não é mais descontada do safety timer; quarta onda do kmsg com 0 linha/min também carregando por USB-PD ([f9da5f649](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/f9da5f649))
 - **18:27 Descartado:** três itens do TODO movidos para o DONE: piso do little, ThinLTO e UFS a 403 MHz/HZ 100/300; TODO renumerado ([41f1797f2](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/41f1797f2))
 - **14:10 Corrigido (v4.29):** religar a carga com `hmt_ta_charge=1` depois de uma pausa não desconta mais a pausa inteira do safety timer (o que podia expirá-lo na hora e parar a carga); a referência só é zerada na transição 0→1. Falta testar no aparelho ([eb7ef6213](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/eb7ef6213))
