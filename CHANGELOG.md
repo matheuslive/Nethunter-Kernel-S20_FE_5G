@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-30
+- **13:56 Implementado (v4.29):** 3º campo opcional no `batt_pps_manual`, para a tela "Charger test" do app Mod: `"mV mA [icl]"` pede `mA` à fonte e limita a entrada do celular (input current limit do MAX77705) a `icl` (passo 50, `100 <= icl <= mA`); ex.: `"9000 1000 500"`. Sem o `icl`, igual a antes; a leitura só ganha o 4º campo quando `icl != mA`. Vale no apply, no keepalive de 10 s e em todo pedido do `sec_battery`. Lixo depois dos campos agora dá `EINVAL`; a v4.27/v4.28 ignoram o 3º campo em silêncio, então o app detecta o suporte relendo o nó. Contrato e efeitos do `icl` baixo (falso cheio, safety timer) em `docs/battery-sysfs.md`. Compilado; falta testar no aparelho ([fbdaef175](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/fbdaef175))
+
 ## 2026-12-28
 - **04:10 Validado (v4.28):** o `ALARM_WAKEUP_ACTIVITY_DETECTION` do GMS não aparece mais com 24,2 h de uptime (era ~20/h na v4.7); os wakeups do GMS caíram de ~35/h para ~19/h ([f48ef5b20](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/f48ef5b2048e269acd70d5e81f812918291a2031))
 
