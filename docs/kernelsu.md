@@ -4,7 +4,7 @@ A partir da v4.13, o kernel NetHunter 4.19.113 traz o **KernelSU-Next** builtin,
 root do S20 (SM-G780G, G780GXXSBEXG1, One UI 5.1) do Magisk para o KernelSU sem sair deste
 kernel. Os kernels de terceiros do r8q com KernelSU (família not_kernel, 4.19.325) não bootam
 neste firmware: devolvem `uname` falso (5.10.241) só ao root, e o netd e o netbpfload do
-Android 13 discordam sobre o `inet_release`. E o TODO #6 já descartou subir esta árvore para o
+Android 13 discordam sobre o `inet_release`. E já foi descartado (DONE, 2026-08-07) subir esta árvore para o
 4.19.325.
 
 **Nada foi gravado no aparelho.** O flash e as duas fases abaixo são decisão do usuário.
