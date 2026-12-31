@@ -1,5 +1,8 @@
 # DONE
 
+### `2026-12-31` Medir os contadores do kernel da v4.29 contra as baselines (parte do antigo #1)
+Captura com 24,5 h de uptime e comparação em `docs/baseline/README.md` (seção v4.29): `thp_fault_fallback` em 0, falhas de suspend 17,9 %, system/user do sistema todo igual ao da v4.6. O batterystats não era comparável e segue no TODO.
+
 ### `2026-12-30` repro-release.sh: reverter os patches do KernelSU-Next antes de reproduzir versão antiga (antigo #4)
 Novo `tools/ksu-reset.sh`, chamado antes do `ksu-patches.sh`: compara o working tree do submódulo com commit + patches do KDIR (index temporário); igual, não toca em nada; diferente, guarda o diff em `build/r8q/ksu-reset-<data>.patch` e zera. Testado num clone do submódulo (limpo, completo, volta para 0001+0002, submódulo vazio); não foi rodado um repro completo de versão antiga.
 

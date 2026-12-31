@@ -271,7 +271,11 @@ echo 0 > /sys/class/power_supply/battery/batt_pps_manual
   `100 <= icl <= mA` (abaixo de 100 o driver grava `0x00` no registrador). Sem
   ele, `icl = mA`, como antes. Reescrever o nó já ligado, mudando só o `icl`,
   aplica o valor novo na hora. O registrador vai até 3200 mA: acima disso o
-  driver satura nele, e o nó segue mostrando o valor pedido.
+  driver satura nele, e o nó segue mostrando o valor pedido. O registrador tem
+  passo de 25 mA e piso nominal de 100 mA (`0x00`-`0x03`). **Com `icl` 100 a
+  entrada medida passou do limite**: 156-221 mA a ~9,2 V (medido pelo Mod,
+  2026-12-30). O fonte não explica (tolerância do chip, ADC ou registrador com
+  outro valor; não isolado); em 300, 500 e 800 a leitura bate.
 - **Leitura**: o 4º campo só aparece quando `icl != mA`; com os dois iguais a
   linha tem os 3 campos de sempre (compatível com o app que exige 3).
 - **Lixo depois dos campos** (`"9000 1000 500 x"`, `"9000 1000 abc"`): `EINVAL`

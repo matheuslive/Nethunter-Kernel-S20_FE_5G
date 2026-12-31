@@ -3,7 +3,7 @@
 ## Consumo / standby / desempenho
 
 ### `#1` Medir o batterystats da v4.29 numa janela de uso pesado (~3 h, tela ~90 %)
-*média* — (2026-08-11, reduzido 2026-12-31) — os contadores do kernel já foram capturados e comparados com 24,5 h de uptime (`docs/baseline/README.md`, seção v4.29). Falta só a razão **system/user** do `Total cpu time` (v4.4: UID 0 3,86, todos 0,86; v4.6: 4,08 e 0,83): a janela de 2026-12-31 tinha 35,7 % de tela ligada contra ~90 % das baselines e não serve. Capturar `dumpsys batterystats --charged` (sempre para arquivo) depois de ~3 h seguidas de uso com a tela ligada a partir de uma carga completa, antes de recarregar, e trocar os e-mails do dump por `<email>` (repo público). O `IPE hang dump` a cada ~6 s no kmsg é o brilho automático da Samsung (`com.samsung.adaptivebrightnessgo`), também está nas baselines, não desativar
+*média* — (2026-08-11, reduzido 2026-12-31) — os contadores do kernel já foram capturados e comparados com 24,5 h de uptime (`docs/baseline/README.md`, seção v4.29). Falta só a razão **system/user** do `Total cpu time` (v4.4: UID 0 3,86, todos 0,86; v4.6: 4,08 e 0,83): a janela de 2026-12-31 tinha 35,7 % de tela ligada contra ~90 % das baselines e não serve. Capturar `dumpsys batterystats --charged` (sempre para arquivo) depois de ~3 h seguidas de uso com a tela ligada a partir de uma carga completa, antes de recarregar, e trocar os e-mails do dump por `<email>` (repo público; não atingir os nomes HIDL `foo@1.0-service`). **Combinado em 2026-12-31:** sem agendamento, o usuário avisa no fim de um uso assim; as baselines v4.4/v4.6 ficam como estão (o e-mail nelas é o mesmo dos commits). O `IPE hang dump` a cada ~6 s no kmsg é o brilho automático da Samsung (`com.samsung.adaptivebrightnessgo`), também está nas baselines, não desativar
 
 ## Bateria / carga (kernel)
 
@@ -15,7 +15,7 @@
 
 ## Base do kernel / toolchain
 
-### `#3` Base do kernel — decisão parcial (2026-08-07):
+### `#3` Base do kernel: consertar o boot do not_samsung 4.19.325 (decisão parcial de 2026-08-07)
 *baixa* — fica no Nethunter 4.19.113 por ora (boota, em uso). Porte de stable 113→325 para esta árvore **descartado** (medido, ver DONE). A rota de atualização, se um dia valer, é consertar o boot do `~/Android/not_samsung.sm8250-4.19` (4.19.325 + KSU), que já tem o source ACK e o mesmo suporte a dongle — o usuário já testou e **não boota no S20**. Diagnóstico barato disponível: `/proc/last_kmsg` (ramoops sec_debug, 2 MB, sobrevive ao reboot) aponta o culpado do boot falho. Custo: horas; se falhar não se perde nada (adicionado 2026-08-06, atualizado 2026-08-07)
 
 ## Otimizações dos kernels de terceiros (inventário, 2026-11-03)
