@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-31
+- **19:19 Medido (v4.29):** contadores do kernel com 24,5 h de uptime comparados com v4.4/v4.6 em `docs/baseline/`: `thp_fault_fallback` em 0, falhas de suspend 17,9 % (NFC e Bluetooth quase sem uso); o batterystats não é comparável (tela ligada 35,7 % contra ~90 %) ([b7d61085c](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/b7d61085c5cdaf09c80e890c4f1eaf8d7af748f3))
+
 ## 2026-12-30
 - **19:24 Corrigido:** `tools/repro-release.sh` reverte patch do KernelSU-Next que sobrou de outra versão antes de reproduzir uma antiga (novo `tools/ksu-reset.sh`; o diff descartado fica em `build/r8q/ksu-reset-<data>.patch`) ([63f294aa6](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/63f294aa66df1cf8634906e09b6884f155f32387))
 - **19:10 Validado (v4.29):** quarta onda do kmsg com 0 linha/min também com a câmera aberta e fechada ([c39abd1a9](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/c39abd1a9))
