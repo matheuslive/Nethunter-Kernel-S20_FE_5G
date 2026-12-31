@@ -898,7 +898,7 @@ Statistics since last charge:
       CPU: 0ms usr + 10s 700ms krn ; 0ms fg
     Proc kworker/u16:30-events_unbound:
       CPU: 0ms usr + 55s 590ms krn ; 0ms fg
-    Proc <email>:
+    Proc android.hardware.usb@1.3-service.coral:
       CPU: 17s 520ms usr + 3s 320ms krn ; 0ms fg
     Proc kworker/u16:26-rq_stats:
       CPU: 0ms usr + 90ms krn ; 0ms fg
@@ -1548,7 +1548,7 @@ Statistics since last charge:
       CPU: 0ms usr + 6s 860ms krn ; 0ms fg
     Proc kworker/u16:40-events_unbound:
       CPU: 0ms usr + 180ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.qti.hardware.perf@2.2-service:
       CPU: 1s 760ms usr + 7s 420ms krn ; 0ms fg
     Proc kworker/u17:6-hal_register_write_wq:
       CPU: 0ms usr + 1s 20ms krn ; 0ms fg
@@ -1758,15 +1758,15 @@ Statistics since last charge:
     Total screen-off cpu time per freq: 0 0 0 0 315150 33733 30930 27527 46328 32348 61831 153998 70057 86686 94237 92740 1165560 52909 5318 4322 3950 6978 6188 2608 1675 15316 4121 4161 2476 4779 1828 1696 2021 1588 62097 783 104 90 142 92 51 57 245 288 55 132 50 67 30 56 69 58 80 52 18319
     Proc pd-mapper:
       CPU: 90ms usr + 1s 110ms krn ; 0ms fg
-    Proc <email>:
+    Proc android.hardware.health@2.1-service-samsung:
       CPU: 5s 850ms usr + 34s 810ms krn ; 0ms fg
-    Proc <email>:
+    Proc android.hardware.memtrack@1.0-service:
       CPU: 610ms usr + 2s 590ms krn ; 0ms fg
     Proc sec_nvm:
       CPU: 120ms usr + 5s 650ms krn ; 0ms fg
     Proc gatekeeperd:
       CPU: 0ms usr + 10ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.samsung.hardware.miscpower@2.0-service:
       CPU: 20ms usr + 220ms krn ; 0ms fg
     Proc ss_conn_daemon2:
       CPU: 1s 710ms usr + 4s 580ms krn ; 0ms fg
@@ -1793,7 +1793,7 @@ Statistics since last charge:
     Proc android:drmService:
       CPU: 150ms usr + 1s 160ms krn ; 0ms fg
       3 starts
-    Proc <email>:
+    Proc android.hardware.gnss@2.1-service-qti:
       CPU: 3s 990ms usr + 12s 560ms krn ; 0ms fg
     Proc com.sec.android.sdhms:
       CPU: 1m 9s 300ms usr + 56s 960ms krn ; 0ms fg
@@ -1803,7 +1803,7 @@ Statistics since last charge:
     Proc com.android.settings:
       CPU: 1s 930ms usr + 1s 600ms krn ; 7s 360ms fg
       1 starts
-    Proc <email>:
+    Proc vendor.qti.hardware.capabilityconfigstore@1.0-service:
       CPU: 0ms usr + 10ms krn ; 0ms fg
     Proc com.samsung.android.fmm:
       CPU: 790ms usr + 2s 220ms krn ; 0ms fg
@@ -1811,15 +1811,15 @@ Statistics since last charge:
     Proc com.sec.android.CcInfo:
       CPU: 130ms usr + 580ms krn ; 0ms fg
       8 starts
-    Proc <email>:
+    Proc vendor.samsung.hardware.sysinput@1.3-service:
       CPU: 50ms usr + 240ms krn ; 0ms fg
-    Proc <email>:
+    Proc android.system.suspend@1.0-service:
       CPU: 6s 920ms usr + 19m 7s 540ms krn ; 0ms fg
     Proc emservice:
       CPU: 40ms usr + 1s 530ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.samsung.hardware.thermal@1.0-service:
       CPU: 4s 450ms usr + 15s 260ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.samsung.hardware.security.proca@2.0-service:
       CPU: 20ms usr + 1s 280ms krn ; 0ms fg
     Proc perfsdkserver:
       CPU: 250ms usr + 2s 490ms krn ; 0ms fg
@@ -1832,25 +1832,25 @@ Statistics since last charge:
       2 starts
     Proc com.sec.android.diagmonagent:
       CPU: 1s 730ms usr + 3s 470ms krn ; 0ms fg
-    Proc <email>:
+    Proc android.hidl.allocator@1.0-service:
       CPU: 20ms usr + 50ms krn ; 0ms fg
-    Proc <email>:
+    Proc android.hardware.keymaster@4.0-strongbox-service-qti:
       CPU: 10ms usr + 1s 370ms krn ; 0ms fg
     Proc vaultkeeperd:
       CPU: 40ms usr + 3s 870ms krn ; 0ms fg
     Proc ddexe:
       CPU: 120ms usr + 5s 510ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.samsung.hardware.biometrics.fingerprint@3.0-service:
       CPU: 5s 450ms usr + 39s 460ms krn ; 0ms fg
     Proc factory.ssc:
       CPU: 980ms usr + 3s 950ms krn ; 0ms fg
-    Proc <email>:
+    Proc android.hardware.sensors@2.0-service.multihal:
       CPU: 2m 2s 20ms usr + 2m 26s 400ms krn ; 0ms fg
     Proc imsd:
       CPU: 50ms usr + 1s 140ms krn ; 0ms fg
     Proc cass:
       CPU: 330ms usr + 2s 210ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.qti.hardware.tui_comm@1.0-service-qti:
       CPU: 0ms usr + 30ms krn ; 0ms fg
     Proc com.samsung.android.da.daagent:
       CPU: 30ms usr + 230ms krn ; 0ms fg
@@ -1865,13 +1865,13 @@ Statistics since last charge:
       CPU: 15m 52s 610ms usr + 7m 45s 80ms krn ; 0ms fg
     Proc connfwexe:
       CPU: 70ms usr + 3s 300ms krn ; 0ms fg
-    Proc <email>:
+    Proc android.hardware.keymaster@4.0-service:
       CPU: 510ms usr + 6s 670ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.samsung.hardware.security.drk@2.0-service:
       CPU: 10ms usr + 90ms krn ; 0ms fg
     Proc com.samsung.android.peripheral.framework:
       CPU: 50ms usr + 1s 50ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.samsung.hardware.security.vaultkeeper@2.0-service:
       CPU: 10ms usr + 40ms krn ; 0ms fg
     Proc adsprpcd:
       CPU: 110ms usr + 3s 580ms krn ; 0ms fg
@@ -1885,7 +1885,7 @@ Statistics since last charge:
       CPU: 50ms usr + 3s 270ms krn ; 0ms fg
     Proc com.sec.sve:
       CPU: 520ms usr + 1s 880ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.samsung.hardware.biometrics.face@2.0-service:
       CPU: 40ms usr + 1s 950ms krn ; 0ms fg
     Proc hwservicemanager:
       CPU: 1s 740ms usr + 810ms krn ; 0ms fg
@@ -1901,7 +1901,7 @@ Statistics since last charge:
       CPU: 280ms usr + 1s 160ms krn ; 0ms fg
     Proc argosd:
       CPU: 19s 500ms usr + 25s 600ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.samsung.hardware.vibrator@2.2-service:
       CPU: 10ms usr + 60ms krn ; 0ms fg
     Proc cdsprpcd:
       CPU: 60ms usr + 4s 340ms krn ; 0ms fg
@@ -1909,7 +1909,7 @@ Statistics since last charge:
       CPU: 500ms usr + 9s 880ms krn ; 0ms fg
     Proc vendor.samsung.hardware.snap-service:
       CPU: 80ms usr + 1s 10ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.samsung.hardware.security.engmode@1.0-service:
       CPU: 0ms usr + 20ms krn ; 0ms fg
     Proc sscrpcd:
       CPU: 150ms usr + 6s 550ms krn ; 0ms fg
@@ -2127,7 +2127,7 @@ Statistics since last charge:
    Screen-off cpu times per freq at state Foreground: 0 0 0 0 3200 630 568 605 790 851 854 1464 613 799 668 571 7504 1419 123 92 77 125 156 41 27 98 62 43 31 28 22 25 18 16 1152 9 1 1 2 2 0 0 1 4 2 0 1 0 2 0 0 0 0 0 31
     Proc com.android.bluetooth:
       CPU: 12s 10ms usr + 21s 620ms krn ; 0ms fg
-    Proc <email>:
+    Proc android.hardware.bluetooth@1.0-service-qti:
       CPU: 1s 700ms usr + 6s 410ms krn ; 0ms fg
     Apk com.android.bluetooth:
       Wakeup alarm *walarm*:BluetoothMetricsLogger: 1 times
@@ -2147,11 +2147,11 @@ Statistics since last charge:
     Total cpu time: u=12s 707ms s=29s 132ms 
     Total cpu time per freq: 0 0 0 0 13271 1059 840 704 2607 2995 6622 1577 882 1237 933 808 8314 185 15 13 7 83 15 7 13 16 12 24 7 8 7 9 9 30 804 59 2 15 3 3 6 5 3 5 2 3 1 1 2 4 1 2 1 1 134
     Total screen-off cpu time per freq: 0 0 0 0 3680 526 524 522 678 672 711 1182 647 837 704 611 4805 157 8 6 3 3 3 2 0 12 4 7 0 1 2 1 0 2 68 2 0 0 0 0 0 0 0 0 0 0 0 0 0 2 1 0 0 0 6
-    Proc <email>:
+    Proc android.hardware.wifi@1.0-service:
       CPU: 5s 390ms usr + 10s 340ms krn ; 0ms fg
     Proc wpa_supplicant:
       CPU: 2s 50ms usr + 4s 340ms krn ; 0ms fg
-    Proc <email>:
+    Proc vendor.samsung.hardware.wifi@2.0-service:
       CPU: 0ms usr + 10ms krn ; 0ms fg
     Proc wificond:
       CPU: 5s 350ms usr + 14s 360ms krn ; 0ms fg
@@ -2159,13 +2159,13 @@ Statistics since last charge:
     Total cpu time: u=1s 51ms s=5s 282ms 
     Total cpu time per freq: 0 0 0 0 183 124 132 124 157 136 177 334 123 210 147 122 2036 145 11 31 18 53 114 57 38 36 49 141 20 14 25 21 44 19 1308 3 0 4 2 3 2 0 2 29 1 2 1 1 0 1 2 5 3 3 197
     Total screen-off cpu time per freq: 0 0 0 0 107 106 118 103 132 113 148 310 109 149 120 109 1021 127 9 14 10 3 98 48 9 19 14 17 9 1 1 12 27 0 120 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
-    Proc <email>:
+    Proc android.hardware.drm@1.3-service.clearkey:
       CPU: 0ms usr + 30ms krn ; 0ms fg
     Proc mediaserver:
       CPU: 850ms usr + 1s 50ms krn ; 0ms fg
     Proc media.metrics:
       CPU: 350ms usr + 690ms krn ; 0ms fg
-    Proc <email>:
+    Proc android.hardware.drm@1.3-service.widevine:
       CPU: 70ms usr + 1s 480ms krn ; 0ms fg
     Proc adsprpcd:
       CPU: 80ms usr + 2s 450ms krn ; 0ms fg
@@ -2248,7 +2248,7 @@ Statistics since last charge:
     Total screen-off cpu time per freq: 0 0 0 0 7 0 0 0 0 0 0 0 0 1 0 0 119 35 3 0 1 3 0 1 0 3 0 0 0 1 1 0 0 0 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
     Proc media.swcodec:
       CPU: 1m 48s 130ms usr + 37s 0ms krn ; 0ms fg
-    Proc <email>:
+    Proc samsung.software.media.c2@1.0-service:
       CPU: 90ms usr + 190ms krn ; 0ms fg
     Proc media.codec:
       CPU: 5s 60ms usr + 23s 910ms krn ; 0ms fg
@@ -2256,7 +2256,7 @@ Statistics since last charge:
     Total cpu time: u=51s 185ms s=1m 5s 511ms 
     Total cpu time per freq: 0 0 0 0 5423 1137 937 1162 6303 2424 2681 1863 1075 1411 1270 956 17971 3933 544 347 196 1179 286 159 663 230 350 1044 153 119 296 103 494 215 46499 342 26 144 53 32 37 33 43 233 24 32 15 72 19 18 21 11 10 10 16551
     Total screen-off cpu time per freq: 0 0 0 0 3147 845 796 667 688 641 586 895 525 623 550 478 4510 515 35 23 17 30 17 11 9 28 29 20 10 6 10 6 9 8 210 6 0 0 2 0 1 0 2 0 0 0 0 0 0 0 0 1 0 0 7
-    Proc <email>_64:
+    Proc vendor.samsung.hardware.camera.provider@4.0-service_64:
       CPU: 39s 20ms usr + 45s 730ms krn ; 0ms fg
     Proc cameraserver:
       CPU: 11s 600ms usr + 20s 920ms krn ; 0ms fg
