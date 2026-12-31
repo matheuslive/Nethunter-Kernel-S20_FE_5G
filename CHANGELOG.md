@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-31
+- **19:55 Documentado:** `icl` do `batt_pps_manual`: piso nominal de 100 mA, passo de 25 mA no registrador, e entrada medida de 156-221 mA com `icl` 100 ([7c8f26edc](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/7c8f26edc44870afd7d3e0bd4d703ae0da9f3b2b), [doc](docs/battery-sysfs.md))
+- **19:25 Corrigido:** `docs/baseline/v4.29-batterystats.txt` com os nomes de serviço HIDL restaurados (só os e-mails redigidos) ([0339887ab](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/0339887ab))
 - **19:19 Medido (v4.29):** contadores do kernel com 24,5 h de uptime comparados com v4.4/v4.6 em `docs/baseline/`: `thp_fault_fallback` em 0, falhas de suspend 17,9 % (NFC e Bluetooth quase sem uso); o batterystats não é comparável (tela ligada 35,7 % contra ~90 %) ([b7d61085c](https://github.com/matheuslive/Nethunter-Kernel-S20_FE_5G/commit/b7d61085c5cdaf09c80e890c4f1eaf8d7af748f3))
 
 ## 2026-12-30
