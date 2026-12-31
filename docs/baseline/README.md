@@ -86,3 +86,34 @@ degraus mais eficientes do cluster.
 5. Repetir esta captura com os mesmos comandos e comparar seção por seção. O
    número mais direto de performance é a razão system/user do
    `Total cpu time` no batterystats, para carga parecida.
+
+## v4.29 (captura de 2026-12-31 19:18)
+
+Arquivos `v4.29-sistema.txt` e `v4.29-batterystats.txt` (e-mails trocados por
+`<email>`). Uptime de 24,5 h; batterystats de 6 h 58 min desde as 12:20.
+
+| Contadores do kernel | v4.4 (46,7 h) | v4.6 (15,4 h) | v4.29 (24,5 h) |
+|---|---|---|---|
+| Suspend: falhas | 25,6 % | 29,0 % | **17,9 %** |
+| `pgmajfault` por hora | 1,55 M | – | **0,79 M** |
+| `pswpin` por hora | 1,39 M | – | **0,68 M** |
+| `compact_stall` por hora | 130 | – | 104 |
+| `thp_fault_fallback` | 638.723 | – | **0** |
+| `/proc/stat` system/(user+nice) | – | 0,926 | 0,924 |
+| Little: tempo em 1804,8 MHz | – | 33,9 % | 26,2 % |
+| Frequência média cpu0/cpu4/cpu7 (MHz) | – | 1262/991/1055 | 1187/1024/1068 |
+
+| batterystats | v4.4 | v4.6 | v4.29 |
+|---|---|---|---|
+| Tela ligada | 89,2 % | 91,3 % | **35,7 %** |
+| system/user, UID 0 | 3,86 | 4,08 | 4,46 |
+| system/user, todos os UIDs | 0,86 | 0,83 | 1,18 |
+| UID 0, system por hora acordado | 21,0 min | 18,2 min | 13,1 min |
+
+⚠️ O batterystats da v4.29 **não é comparável**: muito menos tela, 4 h 28 min de
+Always On Display. A razão system/user maior não prova regressão, nem o system
+por hora menor prova ganho. As falhas de suspend também não isolam o kernel: o
+`nfc_wake_lock` somou 44 s (15,1 h na v4.4) e o UART do Bluetooth 49 min
+(13,5 h na v4.4), ou seja, NFC e Bluetooth quase não foram usados. Memória
+(`pgmajfault`, `pswpin`) depende dos apps abertos. O único efeito atribuível ao
+kernel com segurança é o `thp_fault_fallback` em 0.

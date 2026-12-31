@@ -1,0 +1,486 @@
+########## v4.29
+Thu Dec 31 19:19:12 -03 2026
+88150.77 439629.15
+4.19.113-NetHunter_matheuslive_r8q_v4.29
+########## SUSPEND
+success: 31041
+fail: 6769
+failed_freeze: 1939
+failed_prepare: 0
+failed_suspend: 3137
+failed_suspend_late: 8
+failed_suspend_noirq: 160
+failed_resume: 0
+failed_resume_early: 0
+failed_resume_noirq: 0
+failures:
+  last_failed_dev:	alarmtimer
+			alarmtimer
+  last_failed_errno:	-16
+			-16
+  last_failed_step:	suspend
+			freeze
+########## PSI
+--- cpu
+some avg10=3.67 avg60=4.75 avg300=4.48 total=4063485648
+--- io
+some avg10=0.31 avg60=0.65 avg300=0.55 total=682132185
+full avg10=0.23 avg60=0.42 avg300=0.28 total=477721357
+--- memory
+some avg10=0.55 avg60=1.31 avg300=1.42 total=616382864
+full avg10=0.34 avg60=0.62 avg300=0.62 total=289530150
+########## TIME_IN_STATE
+--- cpu0
+300000 0
+403200 0
+518400 0
+614400 0
+691200 2418409
+787200 61072
+883200 46560
+979200 40428
+1075200 449122
+1171200 556247
+1248000 727550
+1344000 141883
+1420800 91074
+1516800 158480
+1612800 108094
+1708800 92892
+1804800 1733115
+total_trans=2218492
+--- cpu4
+710400 4760521
+825600 83482
+940800 69636
+1056000 55470
+1171200 292491
+1286400 96762
+1382400 49272
+1478400 58986
+1574400 87282
+1670400 66152
+1766400 37766
+1862400 38825
+1958400 45804
+2054400 33278
+2150400 29376
+2246400 21038
+2342400 43512
+2419200 755275
+total_trans=3410867
+--- cpu7
+844800 5504363
+960000 21678
+1075200 194934
+1190400 62757
+1305600 26090
+1401600 36578
+1516800 26516
+1632000 24491
+1747200 29660
+1862400 16994
+1977600 27559
+2073600 18870
+2169600 11398
+2265600 10787
+2361600 10441
+2457600 9947
+2553600 9258
+2649600 11289
+2745600 8504
+2841600 562818
+total_trans=2877760
+########## VMSTAT
+nr_free_pages 34486
+nr_zone_inactive_anon 104632
+nr_zone_active_anon 283727
+nr_zone_inactive_file 173153
+nr_zone_active_file 89987
+nr_zone_unevictable 14611
+nr_zone_write_pending 63
+nr_mlock 14611
+nr_page_table_pages 37367
+nr_kernel_stack 94816
+nr_bounce 0
+nr_zspages 136701
+nr_free_cma 489
+nr_free_rbin 384
+nr_inactive_anon 104632
+nr_active_anon 283727
+nr_inactive_file 173153
+nr_active_file 89987
+nr_unevictable 14611
+nr_slab_reclaimable 33188
+nr_slab_unreclaimable 82416
+nr_isolated_anon 0
+nr_isolated_file 0
+workingset_refault 49674221
+workingset_activate 9591043
+workingset_restore 3773409
+workingset_nodereclaim 4560
+nr_anon_pages 376816
+nr_mapped 181449
+nr_file_pages 296641
+nr_dirty 63
+nr_writeback 0
+nr_writeback_temp 0
+nr_shmem 10060
+nr_shmem_hugepages 0
+nr_shmem_pmdmapped 0
+nr_anon_transparent_hugepages 0
+nr_unstable 0
+nr_vmscan_write 29615010
+nr_vmscan_immediate_reclaim 39364
+nr_dirtied 5272659
+nr_written 34410139
+zero_page_alloc_total 214682623
+zero_page_alloc_prezero 210326495
+nr_kernel_misc_reclaimable 7709
+nr_unreclaimable_pages 121066
+nr_dirty_threshold 25600
+nr_dirty_background_threshold 6400
+pgpgin 305397913
+pgpgout 19645736
+pgpgoutclean 79565931
+pswpin 16762919
+pswpout 29614801
+pgalloc_normal 528459796
+pgalloc_movable 0
+allocstall_normal 112878
+allocstall_movable 6183
+pgskip_normal 0
+pgskip_movable 0
+pgfree 531278980
+pgactivate 59749009
+pgdeactivate 77090479
+pglazyfree 554731
+pgfault 114687226
+pgmajfault 19299798
+pglazyfreed 395095
+pgrefill 88959257
+pgsteal_kswapd 95857897
+pgsteal_direct 6666249
+pgscan_kswapd 144404990
+pgscan_direct 8841256
+pgscan_direct_throttle 0
+pginodesteal 43044
+slabs_scanned 54538271
+kswapd_inodesteal 8720756
+kswapd_low_wmark_hit_quickly 16367
+kswapd_high_wmark_hit_quickly 2069
+pageoutrun 27688
+pgrotated 57919
+drop_pagecache 0
+drop_slab 0
+oom_kill 0
+pgmigrate_success 2640256
+pgmigrate_fail 29217
+compact_migrate_scanned 13086869
+compact_free_scanned 122079087
+compact_isolated 5452424
+compact_stall 2557
+compact_fail 2171
+compact_success 386
+compact_daemon_wake 3713
+compact_daemon_migrate_scanned 10458057
+compact_daemon_free_scanned 119029873
+unevictable_pgs_culled 233065
+unevictable_pgs_scanned 0
+unevictable_pgs_rescued 218454
+unevictable_pgs_mlocked 244742
+unevictable_pgs_munlocked 218473
+unevictable_pgs_cleared 11658
+unevictable_pgs_stranded 11658
+thp_fault_alloc 0
+thp_fault_fallback 0
+thp_collapse_alloc 0
+thp_collapse_alloc_failed 0
+thp_file_alloc 0
+thp_file_mapped 0
+thp_split_page 0
+thp_split_page_failed 0
+thp_deferred_split_page 0
+thp_deferred_split_page_current 0
+thp_split_pmd 0
+thp_zero_page_alloc 0
+thp_zero_page_alloc_failed 0
+thp_swpout 0
+thp_swpout_fallback 0
+swap_ra 0
+swap_ra_hit 663
+speculative_pgfault_anon 204859178
+speculative_pgfault_file 26410059
+sqzr_objcnt 160935
+sqzr_count 49769
+sqzr_read 16433
+sqzr_write 68816
+########## MEM
+MemTotal:        5759316 kB
+MemFree:          140592 kB
+MemAvailable:    1587104 kB
+Buffers:            2596 kB
+Cached:          1643868 kB
+SwapCached:        42292 kB
+Active:          1494856 kB
+Inactive:        1111824 kB
+Active(anon):    1134908 kB
+Inactive(anon):   419212 kB
+Active(file):     359948 kB
+Inactive(file):   692612 kB
+Unevictable:       58444 kB
+Mlocked:           58444 kB
+RbinTotal:        512000 kB
+RbinAlloced:        8200 kB
+RbinPool:              0 kB
+RbinFree:           1536 kB
+RbinCached:       502192 kB
+ZeroedFree:        36972 kB
+SwapTotal:       4194300 kB
+SwapFree:        1205144 kB
+Dirty:               252 kB
+Writeback:             0 kB
+AnonPages:       1508072 kB
+Mapped:           725796 kB
+Shmem:             40240 kB
+KReclaimable:     163588 kB
+Slab:             462416 kB
+SReclaimable:     132752 kB
+SUnreclaim:       329664 kB
+KernelStack:       94816 kB
+PageTables:       149468 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     6817956 kB
+Committed_AS:   137086308 kB
+VmallocTotal:   263061440 kB
+VmallocUsed:      167888 kB
+VmallocChunk:          0 kB
+Percpu:            10688 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+HugepagePool:          0 kB
+CmaTotal:         458752 kB
+CmaFree:            1956 kB
+########## /proc/stat
+cpu  3296687 449927 3463201 43750473 136685 459524 168672 0 0 0
+cpu0 457855 90094 747785 4738779 34208 265394 87646 0 0 0
+cpu1 528982 105620 634461 5055630 15901 44541 19267 0 0 0
+cpu2 525409 103201 637552 5052406 16015 45693 19909 0 0 0
+cpu3 257502 8520 492998 5496465 16932 43249 23550 0 0 0
+cpu4 395471 35522 223475 5847009 15134 15499 5199 0 0 0
+cpu5 407960 34703 235015 5820650 15345 16576 5142 0 0 0
+cpu6 438267 34635 244351 5777418 15829 17246 5117 0 0 0
+cpu7 285237 37628 247560 5962114 7317 11322 2838 0 0 0
+intr 408332839 0 0 0 65531388 0 4303782 0 90749 0 671 673 613 433 0 0 1264184 970034 93 0 0 16289879 2722996 103895 6697507 0 0 17338202 406 118 0 0 0 0 0 0 0 2 0 0 9716 0 0 0 175 0 0 0 0 0 0 7953 1415797 0 0 0 0 0 0 0 244576 0 0 1894 1613 234652 586663 1837527 0 0 0 4 0 0 5137 0 0 0 895106 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 340 0 0 0 0 0 0 0 0 0 0 0 0 0 70047 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 107193 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 9051 3 2 0 10 0 0 0 4274469 0 0 0 0 0 0 75907 875 0 40551 102 152 21317 85756 13043 321135 0 2 0 2 58423 0 0 35132 106373 2610 5341598 1 2252 0 0 7 4440 62850 70888 2681 542 0 225120 47961 0 0 19 29 2440848 0 0 0 0 0 0 0 4 1 1 0 1 0 1 0 1 0 1 0 1 0 3767 1613 8 0 0 0 0 0 0 0 0 0 0 0 21 0 0 4818 0 18 0 1 18 18 0 36 18 124 0 0 18 0 0 2966 2957 9 0 0 0 0 0 0 0 0 0 0 280035 16 86080 13469 6 18 1740279 576172 0 3 0 0 0 0 37219 780872 912251 0 0 0 0 70530 0 0 0 0 0 0 0 0 0 0 0 0 145 77 0 1 0 1 339 3653 0 0 0 0 0 0 29787 1894 31980 2146591 160 3284111 4 45 2400 203755 8 50698 23903 0 304 18938 0 0 0 0 0 0 0 0
+ctxt 623304855
+btime 1798667402
+processes 745361
+procs_running 2
+procs_blocked 0
+softirq 106463234 701867 32029388 403903 1857510 16745084 0 5372122 24943437 533 24409390
+########## WAKEUPS
+name		active_count	event_count	wakeup_count	expire_count	active_since	total_time	max_time	last_change	prevent_suspend_time
+vdev_set_key	1		1		0		0		0		84		84		66066376		0
+vdev_set_key	0		0		0		0		0		0		0		0		0
+bluetooth_timer	0		0		0		0		0		0		0		66833		0
+hal_bluetooth_lock	2756		2756		200		0		0		2924799		63000		66217854		0
+scan_wake_lock	1057		1080		52		517		0		1587809		5360		66160416		0
+mgmt_txrx tx_cmp	18		18		0		0		0		91		24		66066515		0
+wlan_pno_wl 	330		393		58		145		0		447688		5981		63848032		0
+wlan_fw_rsp_wakelock	12		12		0		0		0		1152		176		66071559		0
+vdev_set_key	0		0		0		0		0		0		0		0		0
+vdev_set_key	0		0		0		0		0		0		0		0		0
+vdev_set_key	0		0		0		0		0		0		0		0		0
+vdev_set_key	0		0		0		0		0		0		0		0		0
+vdev_delete 	7		7		0		0		0		215		38		66065880		0
+vdev_stop   	2		2		0		0		0		28		15		63964316		0
+vdev_start  	3		3		0		0		0		379		189		66066298		0
+wlan_roam_preauth_wl	0		0		0		0		0		0		0		0		0
+wlan_roam_ho_wl	4		4		2		4		0		2082		527		11880417		0
+wlan_auto_shutdown_wl	0		0		0		0		0		0		0		0		0
+wlan_ap_assoc_lost_wl	0		0		0		0		0		0		0		0		0
+wlan_disassoc_rec_wl	0		0		0		0		0		0		0		0		0
+wlan_deauth_rec_wl	0		0		0		0		0		0		0		0		0
+wlan_assoc_req_wl	0		0		0		0		0		0		0		0		0
+wlan_auth_req_wl	0		0		0		0		0		0		0		0		0
+wlan_wow_wl 	0		0		0		0		0		0		0		0		0
+qrtr_7      	12304		12304		2176		0		0		6		0		66200303		0
+event3      	413814		413814		47715		0		0		61541		302		66161362		0
+event2      	364		364		0		0		0		585		81		62297181		0
+event0      	1269		1269		57		0		0		2557		93		66214106		0
+event4      	0		0		0		0		0		0		0		0		0
+event9      	4		4		0		0		0		11		9		27182398		0
+event10     	0		0		0		0		0		0		0		0		0
+SensorsHAL_WAKEUP	22778		22778		1017		0		0		19316		134		66215401		0
+            	5460		5460		631		0		0		2304		137		66234853		0
+inotify     	54		54		8		0		0		7		3		4924015		0
+eventpoll   	420929		421052		48377		0		0		1490		8		66234853		0
+[timerfd]   	62084		62084		31041		0		0		2712764		174		66155797		0
+[timerfd]   	0		0		0		0		0		0		0		0		0
+[timerfd]   	4535		4535		494		0		0		24714		143		66227976		0
+[timerfd]   	3905		3905		224		0		0		30823		454		66244206		0
+[timerfd]   	0		0		0		0		0		0		0		0		0
+[timerfd]   	0		0		0		0		0		0		0		0		0
+eventpoll   	69828		70527		515		0		0		753		20		66244206		0
+cass_wakelock	4		4		0		0		0		916		265		19057		0
+client-interface	49		49		0		0		0		939		265		63887953		0
+monitor_mode_wakelock	0		0		0		0		0		0		0		0		0
+qcom_sap_wakelock	0		0		0		0		0		0		0		0		0
+sap_dfs_wakelock	0		0		0		0		0		0		0		0		0
+qcom_rx_wakelock	141327		4090988		277989		141326		542		10290066		7778		66250651		0
+pmo_wow_wl  	0		0		0		0		0		0		0		0		0
+tftp_server_wakelock	5		5		0		0		0		2188		1083		64533452		0
+qrtr_3      	140344		140344		12628		0		0		82		0		66250902		0
+0306_02.01.00_EFS	37584		37584		2616		0		0		8		0		64328105		0
+kickstart   	86		86		5		0		0		16742		658		64328102		0
+0306_02.01.00	39119		39119		5007		0		0		22		0		66250872		0
+mdm_helper  	1		1		0		0		0		2525		2525		13517		0
+sscrpcd:757 	3457		3457		204		0		0		831		17		65740194		0
+sscrpcd:1844	11		11		0		0		0		1		1		15489		0
+wlan        	716		718		28		558		0		634836		1030		66066520		0
+rpmb_access_wakelock	869		869		76		0		0		3089		246		64169413		0
+rmnet_ipa%d 	0		0		0		0		0		0		0		0		0
+TETH MODEM  	0		0		0		0		0		0		0		0		0
+EMB MODEM   	0		0		0		0		0		0		0		0		0
+IPA_CLIENT_APPS_LAN_CONS	7		7		1		0		0		14403		2078		48998528		0
+secdp_ws    	0		0		0		0		0		0		0		0		0
+wireless    	1		1		0		0		0		0		0		2660		0
+battery     	36892		36892		166		0		0		83988		23		66246408		0
+ac          	1		1		0		0		0		0		0		2656		0
+usb         	1		1		0		0		0		0		0		2656		0
+ps          	1		1		0		0		0		0		0		2656		0
+sec-battery-parse_mode_dt	0		0		0		0		0		0		0		0		0
+sec-battery-tx-event	0		0		0		0		0		0		0		0		0
+sec-battery-misc-event	1		1		0		0		0		0		0		61907		0
+sec-battery-wpc_tx_en	0		0		0		0		0		0		0		0		0
+sec-battery-wcp-tx	0		0		0		0		0		0		0		0		0
+sec-battery-wc_headroom	0		0		0		0		0		0		0		0		0
+sec-battery-ext_event	30		30		0		0		0		6		1		39038827		0
+sec-battery-siop_level	0		0		0		0		0		0		0		0		0
+sec-battery-afc	1		2		0		0		0		215		215		60880583		0
+sec-battery-vbus	20		26		2		20		0		219932		19929		60909024		0
+sec-battery-cable	75		75		7		0		0		656		105		60898846		0
+sec-battery-monitor	36843		36843		34678		0		0		1578610		430		66246404		0
+flip wake lock	0		0		0		0		0		0		0		0		0
+flip wake lock	1		1		0		1		0		45		45		27182436		0
+usb_notify  	9		9		1		0		0		123553		121679		60880359		0
+adsprpc-secure	373		7186		408		109		0		2938		463		65740200		0
+adsprpc-non_secure	13309		13309		3132		0		0		5		0		65921631		0
+sec-direct-charger	1		1		0		0		0		0		0		2568		0
+sec-direct-pps-manual	9		23		1		0		0		244641		77201		4781872		0
+adctm_lock  	0		0		0		0		0		0		0		0		0
+ssr(npu)    	0		0		0		0		0		0		0		0		0
+pil-npu     	1		1		0		0		0		10160		10160		19936		0
+smp2p       	2		2		0		0		0		0		0		9940		0
+spkr-prot   	0		0		0		0		0		0		0		0		0
+msm_wmapro  	0		0		0		0		0		0		0		0		0
+msm_wma     	0		0		0		0		0		0		0		0		0
+msm_qcelp   	0		0		0		0		0		0		0		0		0
+msm_multi_aac	0		0		0		0		0		0		0		0		0
+msm_mp3     	0		0		0		0		0		0		0		0		0
+msm_g711mlaw	0		0		0		0		0		0		0		0		0
+msm_g711alaw	0		0		0		0		0		0		0		0		0
+msm_evrc    	0		0		0		0		0		0		0		0		0
+msm_ape     	0		0		0		0		0		0		0		0		0
+msm_amrwbplus	0		0		0		0		0		0		0		0		0
+msm_amrwb   	0		0		0		0		0		0		0		0		0
+msm_amrnb   	0		0		0		0		0		0		0		0		0
+msm_alac    	0		0		0		0		0		0		0		0		0
+msm_aac     	0		0		0		0		0		0		0		0		0
+vib_present 	313		313		47		0		0		33188		1505		65672551		0
+pca9468-charger	1		1		0		0		0		0		0		2404		0
+pca9468-charger-monitor	19		19		2		0		0		9420526		3840867		60898819		0
+0-003b      	0		0		0		0		0		0		0		0		0
+wpc_cs100_lock	0		0		0		0		0		0		0		0		0
+wpc_tx_id_lock	0		0		0		0		0		0		0		0		0
+wpc_vrect_check_lock	0		0		0		0		0		0		0		0		0
+wpc_tx_phm_lock	0		0		0		0		0		0		0		0		0
+wpc_rx_det_lock	0		0		0		0		0		0		0		0		0
+wpc_rx_connection_lock	0		0		0		0		0		0		0		0		0
+wpc_vout_mode_lock	0		0		0		0		0		0		0		0		0
+wpc_afc_vout_lock	0		0		0		0		0		0		0		0		0
+wpc_tx_opfq_lock	0		0		0		0		0		0		0		0		0
+wpc_opfq_lock	0		0		0		0		0		0		0		0		0
+wpc_tx_min_opfq_lock	0		0		0		0		0		0		0		0		0
+wpc_update_lock	0		0		0		0		0		0		0		0		0
+wpc_tx_wakelock	0		0		0		0		0		0		0		0		0
+wpc_rx_wakelock	0		0		0		0		0		0		0		0		0
+wpc_wakelock	0		0		0		0		0		0		0		0		0
+mfc-charger 	1		1		0		0		0		0		0		2400		0
+max77705-sysovlo	0		0		0		0		0		0		0		0		0
+otg         	1		1		0		0		0		0		0		2392		0
+max77705-charger	1		1		0		0		0		0		0		2392		0
+charger->otg	0		0		0		0		0		0		0		0		0
+charger->wc-current	18		27		2		0		0		10146		1134		60899978		0
+charger-aicl	0		0		0		0		0		0		0		0		0
+charger->chgin	21		21		2		0		0		24210		1178		60899978		0
+fuel_alerted	0		0		0		0		0		0		0		0		0
+max77705-fuelgauge	1		1		0		0		0		0		0		2368		0
+pd->fctid   	0		0		0		0		0		0		0		0		0
+pd->ssacc   	0		0		0		0		0		0		0		0		0
+pd->datarole	0		0		0		0		0		0		0		0		0
+pd->pdmsg   	0		0		0		0		0		0		0		0		0
+cc->ccstat  	9		9		1		9		0		9110		1023		60881280		0
+cc->ccvcnstat	0		0		0		0		0		0		0		0		0
+cc->ccistat 	0		0		0		0		0		0		0		0		0
+cc->ccpinstat	0		0		0		0		0		0		0		0		0
+cc->vconnsc 	0		0		0		0		0		0		0		0		0
+cc->detabrt 	0		0		0		0		0		0		0		0		0
+cc->vsafe0v 	0		0		0		0		0		0		0		0		0
+cc->vconncop	0		0		0		0		0		0		0		0		0
+muic-irq    	9		9		1		0		0		1679		251		60880358		0
+usbc->sysmsg	0		0		0		0		0		0		0		0		0
+usbc->apcmd 	0		0		0		0		0		0		0		0		0
+1-0020      	0		0		0		0		0		0		0		0		0
+grip wake lock	339		339		93		0		0		824		5		65665283		0
+ssr(esoc0)  	0		0		0		0		0		0		0		0		0
+b0000000.qcom,cnss-qca6490	32		33		0		0		0		2378		609		52419		0
+mmc0_detect 	0		0		0		0		0		0		0		0		0
+nfc_clk_wake_lock	0		0		0		0		0		0		0		0		0
+nfc_wake_lock	14		226		0		2		0		44080		17130		9177457		0
+1101_00.01.00	647		647		79		0		0		0		0		65836026		0
+ssr(wlan)   	0		0		0		0		0		0		0		0		0
+5-0049      	0		0		0		0		0		0		0		0		0
+tsp_wakelock	585		1975		251		585		0		457344		3896		66243396		0
+2-0066      	0		0		0		0		0		0		0		0		0
+alarmtimer  	903		903		903		903		0		1817080		2032		66158176		0
+c440000.qcom,spmi:qcom,pm8150@0:qcom,pm8150_rtc	1		1		0		0		0		0		0		73459		0
+soc:gpio_keys	0		0		0		0		0		0		0		0		0
+a600000.ssusb	11		11		1		0		0		125242		121674		60880361		0
+gw9558_wake_lock	294		294		30		0		0		203056		2278		66214604		0
+ese_wake_lock	10		10		0		0		0		1746		345		161332		0
+DIAG_WS     	102834		221962		16549		0		0		6556		27		66215064		0
+998000.qcom,qup_uart	3625		3625		212		0		0		2932285		63001		66217857		0
+smp2p-sleepstate	3767		3767		630		3767		0		746910		205		66228016		0
+88e0000.qcom,msm-eud	0		0		0		0		0		0		0		0		0
+ssr(a650_zap)	0		0		0		0		0		0		0		0		0
+pil-a650_zap	1		1		0		0		0		10219		10219		20960		0
+ssr(slpi)   	0		0		0		0		0		0		0		0		0
+pil-slpi    	1		1		0		0		0		163		163		10390		0
+ssr(cvpss)  	0		0		0		0		0		0		0		0		0
+pil-cvpss   	1		1		0		0		0		10415		10415		20192		0
+ssr(spss)   	0		0		0		0		0		0		0		0		0
+pil-spss    	0		0		0		0		0		0		0		0		0
+ssr(venus)  	0		0		0		0		0		0		0		0		0
+pil-venus   	1		1		0		0		0		167		167		12652		0
+ssr(cdsp)   	0		0		0		0		0		0		0		0		0
+pil-cdsp    	1		1		0		0		0		183		183		9756		0
+ssr(adsp)   	0		0		0		0		0		0		0		0		0
+pil-adsp    	1		1		0		0		0		303		303		9876		0
+ssr(ipa_uc) 	0		0		0		0		0		0		0		0		0
+pil-ipa_uc  	1		1		0		0		0		10184		10184		16096		0
+ssr(ipa_fws)	0		0		0		0		0		0		0		0		0
+pil-ipa_fws 	1		1		0		0		0		10200		10200		16096		0
+smp2p       	3		3		0		0		0		0		0		9756		0
+smp2p       	9051		9051		1354		0		0		673		11		66232613		0
+smp2p       	4		4		0		0		0		0		0		9876		0
+1c10000.qcom,pcie	0		0		0		0		0		0		0		0		0
+1c00000.qcom,pcie	3		3		0		0		0		0		0		51759		0
+ODL         	0		0		0		0		0		0		0		0		0
+IPA_WS      	7		7		1		0		0		345		64		48996524		0
+c440000.qcom,spmi:qcom,pmxprairie@8:qcom,power-on@800	0		0		0		0		0		0		0		0		0
+c440000.qcom,spmi:qcom,pm8150l@4:qcom,power-on@800	0		0		0		0		0		0		0		0		0
+c440000.qcom,spmi:qcom,pm8150@0:qcom,power-on@800	0		0		0		0		0		0		0		0		0
